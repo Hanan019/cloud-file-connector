@@ -1,6 +1,6 @@
 # Cloud File Connector
 
-Moves files attached to Salesforce **Leads** and **Contacts** to cloud storage (Google Drive now,
+Moves files attached to Salesforce records (any object that supports files) to cloud storage (Google Drive now,
 SharePoint later), verifies each upload, removes the copy from Salesforce and keeps a link + preview on
 the record. Built to become a 2GP managed package.
 
@@ -21,11 +21,22 @@ npm run deploy                          # deploy force-app
 npm run test:apex                       # Apex tests
 ```
 
+## Features
+
+- Files attached to configured objects are uploaded to cloud storage, verified (size + MD5), then removed
+  from Salesforce; a `Cloud_File__c` record keeps the link and preview.
+- Up to 3 storage accounts, added and connected from the app (no Named Credential setup by hand).
+- Per-object routing: pick any object that supports files and the account it goes to.
+- Connect, Disconnect, Test connection and Remove per account.
+- Global switches (active, delay, size limit, attempts, delete after upload, share link) saved from the app.
+- Built for a 2GP managed package: provider-agnostic core, user-mode access, labels for all UI text.
+
 ## Admin app
 
-App Launcher → **Cloud Connector**: Settings (edit switches, connect the storage account, test the
-connection), Cloud Files and Cloud Folders. Admins need the `Cloud_File_Connector_Admin` permission set.
-See ADR-0009 and ADR-0010.
+App Launcher → **Cloud Connector**: Settings (switches, storage accounts, objects), Cloud Files and Cloud
+Folders. Admins need the `Cloud_File_Connector_Admin` permission set; users who attach files need
+**Cloud Connector Storage Access**. Setup: [docs/SETUP_GOOGLE_DRIVE.md](docs/SETUP_GOOGLE_DRIVE.md).
+See ADR-0009, ADR-0010 and ADR-0011.
 
 ## Layout
 
