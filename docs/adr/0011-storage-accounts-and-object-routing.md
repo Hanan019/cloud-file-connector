@@ -68,3 +68,4 @@ All changes need the custom permission `Cloud_Connector_Manage_Settings` (in `Cl
   skips names that exist, and an admin can delete them in Setup.
 - The object list can be long in orgs with many clouds installed (759 in the dev org); it is cached and
   searchable.
+- Scope is set once, on the External Credential, and Connect passes a relative return path (ADR-0012).

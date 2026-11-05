@@ -55,7 +55,8 @@ public with sharing class CredentialService {
 
     /**
      * Creates an OAuth External Credential (browser flow through the org's Auth Provider) with one named
-     * principal, and a Named Credential that uses it. Returns the principal Id for access grants.
+     * principal, and a Named Credential that uses it. The OAuth scope is set once, on the External
+     * Credential. Returns the principal Id for access grants.
      */
     public static Id createCredentials(
         String namedCredential,
@@ -76,9 +77,9 @@ public with sharing class CredentialService {
         principal.principalName = PRINCIPAL_NAME;
         principal.principalType = ConnectApi.CredentialPrincipalType.NamedPrincipal;
         principal.sequenceNumber = 1;
-        principal.parameters = new List<ConnectApi.ExternalCredentialParameterInput>{
-            parameter('Scope', ConnectApi.ExternalCredentialParameterType.AuthParameter, template.scope)
-        };
+        // Scope lives only on the External Credential. Salesforce appends a principal Scope to it, so
+        // setting both sent every scope twice to the provider (ADR-0012).
+        principal.parameters = new List<ConnectApi.ExternalCredentialParameterInput>();
         external.principals = new List<ConnectApi.ExternalCredentialPrincipalInput>{ principal };
         ConnectApi.ExternalCredential created = gateway.createExternalCredential(external);
 

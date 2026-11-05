@@ -66,7 +66,10 @@ private class CredentialServiceTest {
         Assert.areEqual('openid scope.a', parameters.get('Scope'));
         Assert.areEqual('Test_Auth', parameters.get('AuthProvider'));
         Assert.areEqual(CredentialService.PRINCIPAL_NAME, external.principals[0].principalName);
-        Assert.areEqual('openid scope.a', external.principals[0].parameters[0].parameterValue, 'Principal scope too');
+        Assert.isTrue(
+            external.principals[0].parameters.isEmpty(),
+            'Scope only on the External Credential, else Salesforce sends it twice'
+        );
 
         ConnectApi.NamedCredentialInput named = fake.lastNamedInput;
         Assert.areEqual('CFC_Storage_1', named.developerName);

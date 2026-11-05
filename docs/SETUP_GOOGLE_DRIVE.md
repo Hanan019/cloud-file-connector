@@ -92,14 +92,32 @@ account, routes Lead and Contact to it and fills the new folder keys. The old cr
 
 ## Troubleshooting
 
-| Symptom                                       | Cause / fix                                                                                                                                               |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Id_Token_Error: Missing id_token`            | `openid` missing from the External Credential or principal Scope                                                                                          |
-| Issuer error after login                      | Token Issuer must be `https://accounts.google.com`                                                                                                        |
-| `redirect_uri_mismatch`                       | Callback URL from step 2 not added to the Google client                                                                                                   |
-| 401 on callouts                               | Principal not authenticated or refresh token missing — revoke the app at myaccount.google.com → Security → Third-party connections and authenticate again |
-| 403 `accessNotConfigured`                     | Drive API not enabled in the new Google project                                                                                                           |
-| "no principal access"                         | Uploading user lacks **Cloud Connector Storage Access**                                                                                                   |
-| Settings tab: "Still saving…" warning         | Check Setup → Deployment Status. In package installs, enable the Apex Settings option in step 5                                                           |
-| Settings tab is read-only / Connect disabled  | User lacks `Cloud_File_Connector_Admin` (custom permission `Cloud_Connector_Manage_Settings`)                                                             |
-| Transfers fail with "sharing the link failed" | The Google Workspace admin blocks sharing outside the domain. Allow it for this account, or turn `Share_With_Link__c` off                                 |
+| Symptom                                                 | Cause / fix                                                                                                                                               |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Id_Token_Error: Missing id_token`                      | `openid` missing from the External Credential or principal Scope                                                                                          |
+| Issuer error after login                                | Token Issuer must be `https://accounts.google.com`                                                                                                        |
+| `redirect_uri_mismatch`                                 | Callback URL from step 2 not added to the Google client                                                                                                   |
+| 401 on callouts                                         | Principal not authenticated or refresh token missing — revoke the app at myaccount.google.com → Security → Third-party connections and authenticate again |
+| 403 `accessNotConfigured`                               | Drive API not enabled in the new Google project                                                                                                           |
+| "no principal access"                                   | Uploading user lacks **Cloud Connector Storage Access**                                                                                                   |
+| Settings tab: "Still saving…" warning                   | Check Setup → Deployment Status. In package installs, enable the Apex Settings option in step 5                                                           |
+| Settings tab is read-only / Connect disabled            | User lacks `Cloud_File_Connector_Admin` (custom permission `Cloud_Connector_Manage_Settings`)                                                             |
+| Transfers fail with "sharing the link failed"           | The Google Workspace admin blocks sharing outside the domain. Allow it for this account, or turn `Share_With_Link__c` off                                 |
+| Google "400. That's an error … malformed" after Connect | See below: "Connect ends on Google 400"                                                                                                                   |
+
+### Connect ends on Google "400. That's an error … malformed"
+
+Seen when connecting a second account from the app (ADR-0012). Older app builds sent a broken return URL
+and every scope twice; both are fixed. Try in this order:
+
+1. Hard refresh the Settings tab (Ctrl+Shift+R / Cmd+Shift+R) so the new code loads, then click **Connect** again.
+2. Still failing: open an **Incognito/Private window**, sign in to Salesforce, and sign in to Google with
+   **only** the account you want to connect. Many signed-in Google accounts, or URL-cleaning privacy
+   extensions, can make Google reject the request.
+3. Google Cloud console → OAuth consent screen: status **In production (Published)**, or the account is
+   listed under **Test users**.
+4. Setup → Named Credentials → External Credentials → `CFC_Storage_<n>_EC`: Authentication Protocol
+   OAuth 2.0, Authentication Flow Type Browser Flow, Auth Provider `Google_Drive_Auth`, Scope
+   `openid https://www.googleapis.com/auth/drive.file`; principal `IntegrationUser` exists. The principal
+   Scope may be empty.
+5. Still failing: copy the full address of the 400 page (browser history) and keep it for diagnosis.
