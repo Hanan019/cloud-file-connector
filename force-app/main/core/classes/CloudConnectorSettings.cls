@@ -5,9 +5,6 @@
 public with sharing class CloudConnectorSettings {
     public static final String DEFAULT_RECORD = 'Default';
 
-    /** Objects the package can move files for (each has a lookup on Cloud_File__c). */
-    public static final List<String> SUPPORTED_OBJECTS = new List<String>{ 'Lead', 'Contact' };
-
     @TestVisible
     private static String recordName = DEFAULT_RECORD;
 
@@ -21,18 +18,6 @@ public with sharing class CloudConnectorSettings {
             throw new StorageProviderException('Cloud_Connector_Setting__mdt record "' + recordName + '" is missing.');
         }
         return cached;
-    }
-
-    /** Enabled_Objects__c as lower-case object API names ("Lead, Contact" → {lead, contact}). */
-    public static Set<String> enabledObjects(Cloud_Connector_Setting__mdt setting) {
-        Set<String> names = new Set<String>();
-        String configured = setting.Enabled_Objects__c == null ? '' : setting.Enabled_Objects__c;
-        for (String name : configured.split(',')) {
-            if (String.isNotBlank(name)) {
-                names.add(name.trim().toLowerCase());
-            }
-        }
-        return names;
     }
 
     @TestVisible

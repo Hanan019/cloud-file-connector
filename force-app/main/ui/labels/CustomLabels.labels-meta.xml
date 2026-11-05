@@ -474,4 +474,310 @@
         <value
         >Connect signs you in with the storage account that will own the moved files. You&apos;ll come back here afterwards.</value>
     </labels>
+    <labels>
+        <fullName>CFC_Error_Max_Accounts</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Too many accounts</shortDescription>
+        <value>You can connect up to {0} storage accounts.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Account_Name</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Account name missing</shortDescription>
+        <value>Enter an account name (up to 80 characters).</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Auth_Provider</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Auth provider missing</shortDescription>
+        <value>Enter the Auth Provider name (no spaces) in the settings before adding an account.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Account_In_Use</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Account in use</shortDescription>
+        <value>Move or remove the objects that use this account before removing it.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Invalid object</shortDescription>
+        <value>Choose an object that supports files.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Account_Required</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Account missing</shortDescription>
+        <value>Choose a storage account.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Auth_Provider</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: auth provider</shortDescription>
+        <value>Sign-in Auth Provider</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Help_Auth_Provider</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Help: auth provider</shortDescription>
+        <value
+        >API name of the Auth Provider created once in Setup with your OAuth client id and secret. New accounts sign in through it.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Add_Account</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Add account</shortDescription>
+        <value>Add account</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Account_Name</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Account name</shortDescription>
+        <value>Account name</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Disconnect</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Disconnect</shortDescription>
+        <value>Disconnect</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Remove</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Remove</shortDescription>
+        <value>Remove</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Edit</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Edit</shortDescription>
+        <value>Edit</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Accounts_Limit</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Accounts used</shortDescription>
+        <value>{0} of {1} accounts</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Account_Added</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Account added</shortDescription>
+        <value>Account added. Click Connect to sign in with the storage account.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Account_Removed</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Account removed</shortDescription>
+        <value>Account removed.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Disconnected</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Disconnected</shortDescription>
+        <value>Account disconnected. Files stop moving to it until you connect again.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Confirm_Disconnect</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Confirm disconnect</shortDescription>
+        <value>Disconnect {0}? Files stop moving to this account until you connect it again.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Confirm_Remove</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Confirm remove</shortDescription>
+        <value>Remove {0}? Its sign-in is deleted. Files already moved stay in cloud storage.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Col_Email</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Column: email</shortDescription>
+        <value>Signed in as</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Col_Provider</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Column: provider</shortDescription>
+        <value>Provider</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Col_Objects</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Column: objects</shortDescription>
+        <value>Objects</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Section_Objects</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Section: objects</shortDescription>
+        <value>Objects</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Objects_Help</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Objects help</shortDescription>
+        <value>Files attached to these objects move to the chosen storage account.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Add_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Add object</shortDescription>
+        <value>Add object</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: object</shortDescription>
+        <value>Object</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Account</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: account</shortDescription>
+        <value>Storage account</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Search_Objects</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Search objects</shortDescription>
+        <value>Search objects</value>
+    </labels>
+    <labels>
+        <fullName>CFC_No_Objects</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>No objects</shortDescription>
+        <value>No objects configured yet.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Object_Saved</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Object saved</shortDescription>
+        <value>Object saved.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Object_Removed</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Object removed</shortDescription>
+        <value>Object removed.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Confirm_Remove_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Confirm remove object</shortDescription>
+        <value>Stop moving files for {0}?</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Col_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Column: object</shortDescription>
+        <value>Object</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Col_Active</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Column: active</shortDescription>
+        <value>Active</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Need_Account</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Need account</shortDescription>
+        <value>Add a storage account before configuring objects.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Active</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Active</shortDescription>
+        <value>Active</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Inactive</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Inactive</shortDescription>
+        <value>Inactive</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Access_Help</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Access help</shortDescription>
+        <value
+        >Users who attach files need the Cloud Connector Storage Access permission set. It is created when you add an account.</value>
+    </labels>
 </CustomLabels>

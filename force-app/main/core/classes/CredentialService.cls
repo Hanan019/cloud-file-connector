@@ -1,62 +1,45 @@
 /**
- * Storage accounts behind the configured Named Credential: lists External Credential principals with
- * their status and builds the OAuth sign-in URL for "Connect" (ADR-0010). Provider-agnostic: it only
- * knows Salesforce credentials, not Google.
+ * Salesforce credentials behind storage accounts (ADR-0010, ADR-0011): creates and deletes the
+ * External + Named Credential pair for an account, reports the sign-in status of its principal,
+ * builds the OAuth sign-in URL ("Connect") and removes stored tokens ("Disconnect").
+ * Provider-agnostic: provider specifics come in a StorageCredentialTemplate.
  */
 public with sharing class CredentialService {
+    public static final String PRINCIPAL_NAME = 'IntegrationUser';
+    public static final String STATUS_CONFIGURED = 'Configured';
     private static final String OAUTH = 'OAuth';
 
     @TestVisible
     private static ICredentialGateway gateway = new ConnectApiCredentialGateway();
 
-    public class ConnectionData {
+    /** Sign-in state of one account's principal. */
+    public class PrincipalStatus {
         @AuraEnabled
-        public String namedCredential;
+        public String status;
         @AuraEnabled
-        public String endpoint;
+        public Boolean configured = false;
         @AuraEnabled
-        public List<PrincipalData> principals = new List<PrincipalData>();
+        public Boolean canConnect = false;
         @AuraEnabled
         public String error;
     }
 
-    public class PrincipalData {
-        /** "<External Credential>/<principal>" so it is unique across external credentials. */
-        @AuraEnabled
-        public String key;
-        @AuraEnabled
-        public String externalCredential;
-        @AuraEnabled
-        public String name;
-        @AuraEnabled
-        public String type;
-        @AuraEnabled
-        public String status;
-        @AuraEnabled
-        public Boolean configured;
-        /** Only OAuth credentials have a browser sign-in. */
-        @AuraEnabled
-        public Boolean canConnect;
-    }
-
-    /** Never throws: problems (missing credential, no access) come back in ConnectionData.error. */
-    public static ConnectionData describe(String namedCredential) {
-        ConnectionData data = new ConnectionData();
-        data.namedCredential = namedCredential;
+    /** Never throws: a missing credential or no access comes back in PrincipalStatus.error. */
+    public static PrincipalStatus status(String externalCredential, String principalName) {
+        PrincipalStatus result = new PrincipalStatus();
         try {
-            ConnectApi.NamedCredential credential = gateway.getNamedCredential(namedCredential);
-            data.endpoint = credential.calloutUrl;
-            for (ConnectApi.ExternalCredential reference : credential.externalCredentials) {
-                ConnectApi.ExternalCredential external = gateway.getExternalCredential(reference.developerName);
-                Boolean isOAuth = String.valueOf(external.authenticationProtocol) == OAUTH;
-                for (ConnectApi.ExternalCredentialPrincipal principal : external.principals) {
-                    data.principals.add(toPrincipal(external.developerName, principal, isOAuth));
+            ConnectApi.ExternalCredential external = gateway.getExternalCredential(externalCredential);
+            result.canConnect = String.valueOf(external.authenticationProtocol) == OAUTH;
+            for (ConnectApi.ExternalCredentialPrincipal principal : external.principals) {
+                if (principal.principalName == principalName) {
+                    result.status = String.valueOf(principal.authenticationStatus);
+                    result.configured = result.status == STATUS_CONFIGURED;
                 }
             }
         } catch (Exception e) {
-            data.error = e.getMessage();
+            result.error = e.getMessage();
         }
-        return data;
+        return result;
     }
 
     public static Boolean exists(String namedCredential) {
@@ -71,43 +54,88 @@ public with sharing class CredentialService {
     }
 
     /**
-     * Sign-in URL for one principal. Salesforce sends the user to the provider's consent screen and
-     * then back to returnUrl.
+     * Creates an OAuth External Credential (browser flow through the org's Auth Provider) with one named
+     * principal, and a Named Credential that uses it. Returns the principal Id for access grants.
      */
-    public static String connectUrl(String namedCredential, String principalKey, String returnUrl) {
-        PrincipalData target;
-        for (PrincipalData principal : describe(namedCredential).principals) {
-            if (principal.key == principalKey) {
-                target = principal;
+    public static Id createCredentials(
+        String namedCredential,
+        String externalCredential,
+        String label,
+        StorageCredentialTemplate template,
+        String authProvider
+    ) {
+        ConnectApi.ExternalCredentialInput external = new ConnectApi.ExternalCredentialInput();
+        external.developerName = externalCredential;
+        external.masterLabel = label;
+        external.authenticationProtocol = ConnectApi.CredentialAuthenticationProtocol.OAuth;
+        external.parameters = new List<ConnectApi.ExternalCredentialParameterInput>{
+            parameter('Scope', ConnectApi.ExternalCredentialParameterType.AuthParameter, template.scope),
+            parameter('AuthProvider', ConnectApi.ExternalCredentialParameterType.AuthProvider, authProvider)
+        };
+        ConnectApi.ExternalCredentialPrincipalInput principal = new ConnectApi.ExternalCredentialPrincipalInput();
+        principal.principalName = PRINCIPAL_NAME;
+        principal.principalType = ConnectApi.CredentialPrincipalType.NamedPrincipal;
+        principal.sequenceNumber = 1;
+        principal.parameters = new List<ConnectApi.ExternalCredentialParameterInput>{
+            parameter('Scope', ConnectApi.ExternalCredentialParameterType.AuthParameter, template.scope)
+        };
+        external.principals = new List<ConnectApi.ExternalCredentialPrincipalInput>{ principal };
+        ConnectApi.ExternalCredential created = gateway.createExternalCredential(external);
+
+        ConnectApi.NamedCredentialInput named = new ConnectApi.NamedCredentialInput();
+        named.developerName = namedCredential;
+        named.masterLabel = label;
+        named.type = ConnectApi.NamedCredentialType.SecuredEndpoint;
+        named.calloutUrl = template.calloutUrl;
+        ConnectApi.ExternalCredentialInput reference = new ConnectApi.ExternalCredentialInput();
+        reference.developerName = externalCredential;
+        named.externalCredentials = new List<ConnectApi.ExternalCredentialInput>{ reference };
+        ConnectApi.NamedCredentialCalloutOptionsInput options = new ConnectApi.NamedCredentialCalloutOptionsInput();
+        options.generateAuthorizationHeader = true;
+        options.allowMergeFieldsInHeader = false;
+        options.allowMergeFieldsInBody = false;
+        named.calloutOptions = options;
+        gateway.createNamedCredential(named);
+
+        for (ConnectApi.ExternalCredentialPrincipal createdPrincipal : created.principals) {
+            if (createdPrincipal.principalName == PRINCIPAL_NAME) {
+                return createdPrincipal.id;
             }
         }
-        if (target == null || target.canConnect != true) {
-            throw new CredentialException(
-                LabelFormatter.format(System.Label.CFC_Error_Principal, new List<Object>{ principalKey })
-            );
-        }
+        return null;
+    }
+
+    /** OAuth sign-in URL. Salesforce shows the provider's consent screen, then returns to returnUrl. */
+    public static String connectUrl(String externalCredential, String principalName, String returnUrl) {
         ConnectApi.OAuthCredentialAuthUrlInput input = new ConnectApi.OAuthCredentialAuthUrlInput();
-        input.externalCredential = target.externalCredential;
-        input.principalName = target.name;
-        input.principalType = ConnectApi.CredentialPrincipalType.valueOf(target.type);
+        input.externalCredential = externalCredential;
+        input.principalName = principalName;
+        input.principalType = ConnectApi.CredentialPrincipalType.NamedPrincipal;
         input.returnUrl = returnUrl;
         return gateway.getOAuthCredentialAuthUrl(input).authenticationUrl;
     }
 
-    private static PrincipalData toPrincipal(
-        String externalCredential,
-        ConnectApi.ExternalCredentialPrincipal principal,
-        Boolean isOAuth
+    /** Removes the stored tokens. The account stays configured and can be connected again. */
+    public static void disconnect(String externalCredential, String principalName) {
+        gateway.deleteCredential(externalCredential, principalName);
+    }
+
+    /** Deletes the Named Credential first (it depends on the External Credential). */
+    public static void deleteCredentials(String namedCredential, String externalCredential) {
+        gateway.deleteNamedCredential(namedCredential);
+        gateway.deleteExternalCredential(externalCredential);
+    }
+
+    private static ConnectApi.ExternalCredentialParameterInput parameter(
+        String name,
+        ConnectApi.ExternalCredentialParameterType type,
+        String value
     ) {
-        PrincipalData data = new PrincipalData();
-        data.externalCredential = externalCredential;
-        data.name = principal.principalName;
-        data.key = externalCredential + '/' + principal.principalName;
-        data.type = String.valueOf(principal.principalType);
-        data.status = String.valueOf(principal.authenticationStatus);
-        data.configured = data.status == 'Configured';
-        data.canConnect = isOAuth;
-        return data;
+        ConnectApi.ExternalCredentialParameterInput input = new ConnectApi.ExternalCredentialParameterInput();
+        input.parameterName = name;
+        input.parameterType = type;
+        input.parameterValue = value;
+        return input;
     }
 
     public class CredentialException extends Exception {

@@ -1,5 +1,5 @@
 /**
- * When a file is attached to an enabled object (Lead, Contact, ...), creates a Pending Cloud_File__c
+ * When a file is attached to an object configured in the Cloud Connector app, creates a Pending Cloud_File__c
  * and enqueues the transfer job right away (Delay_Minutes__c, default 0 — ADR-0008).
  *
  * WITHOUT SHARING on purpose: the duplicate check must see every Cloud_File__c, not only the ones the
@@ -26,7 +26,7 @@ public without sharing class ContentDocumentLinkTriggerHandler {
             return;
         }
 
-        Set<String> enabledObjects = CloudConnectorSettings.enabledObjects(setting);
+        Set<String> enabledObjects = StorageRouting.accountsByObject().keySet();
         Map<Id, Id> parentIdByDocumentId = new Map<Id, Id>();
         for (ContentDocumentLink link : links) {
             String objectName = link.LinkedEntityId.getSObjectType().getDescribe().getName().toLowerCase();

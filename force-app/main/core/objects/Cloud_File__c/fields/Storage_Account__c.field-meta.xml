@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Storage_Account__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>Storage account that holds the moved file.</description>
+    <externalId>false</externalId>
+    <label>Storage Account</label>
+    <referenceTo>Cloud_Storage_Account__c</referenceTo>
+    <relationshipLabel>Cloud Files</relationshipLabel>
+    <relationshipName>Cloud_Files</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

@@ -68,6 +68,22 @@
         >true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Cloud_Folder__c.Path__c</field><readable
         >true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Cloud_File__c.Storage_Account__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Cloud_Folder__c.Storage_Account__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Cloud_Folder__c.Folder_Key__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Cloud_Storage_Account__c.Root_Folder_Id__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Cloud_Storage_Account__c.Email__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Cloud_Storage_Account__c.Managed_By_App__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Cloud_Object_Setting__c.Storage_Account__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Cloud_Object_Setting__c.Active__c</field><readable
+        >true</readable></fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Cloud File Connector Admin</label>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit
@@ -76,6 +92,12 @@
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit
         >true</allowEdit><allowRead>true</allowRead><modifyAllRecords>true</modifyAllRecords><object
         >Cloud_Folder__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
+    <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit
+        >true</allowEdit><allowRead>true</allowRead><modifyAllRecords>true</modifyAllRecords><object
+        >Cloud_Object_Setting__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
+    <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit
+        >true</allowEdit><allowRead>true</allowRead><modifyAllRecords>true</modifyAllRecords><object
+        >Cloud_Storage_Account__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
     <tabSettings>
         <tab>Cloud_Connector_Settings</tab>
         <visibility>Visible</visibility>

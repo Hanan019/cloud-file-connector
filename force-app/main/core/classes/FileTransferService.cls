@@ -20,6 +20,7 @@ public without sharing class FileTransferService {
 
     private Cloud_Connector_Setting__mdt setting;
     private IStorageProvider provider;
+    private Cloud_Storage_Account__c account;
 
     /** Folders found or created during this run; saved to the Cloud_Folder__c cache at the end. */
     private List<Cloud_Folder__c> foldersToCache = new List<Cloud_Folder__c>();
@@ -30,7 +31,7 @@ public without sharing class FileTransferService {
      * Called by the ContentDocumentLink trigger handler (slice 4) and by scripts.
      */
     public static List<Cloud_File__c> createPendingRecords(Map<Id, Id> parentIdByDocumentId) {
-        Cloud_Connector_Setting__mdt setting = CloudConnectorSettings.get();
+        // Account per object decides provider; the transfer job re-checks it before moving.
         // Name and size up front so the record page can show the file while it is moving.
         Map<Id, ContentDocument> documents = new Map<Id, ContentDocument>(
             [
@@ -45,7 +46,8 @@ public without sharing class FileTransferService {
             Cloud_File__c row = new Cloud_File__c(
                 Status__c = STATUS_PENDING,
                 Attempts__c = 0,
-                Provider__c = setting.Provider__c,
+                Storage_Account__c = configuredAccountId(parentId),
+                Provider__c = accountProvider(parentId),
                 Parent_Record_Id__c = parentId,
                 Source_Content_Document_Id__c = documentId
             );
@@ -89,8 +91,18 @@ public without sharing class FileTransferService {
                 return cloudFile;
             }
             cloudFile.Attempts__c = (cloudFile.Attempts__c == null ? 0 : cloudFile.Attempts__c) + 1;
-            provider = StorageProviderFactory.create(setting);
-            moveFile(cloudFile);
+            String objectName = ((Id) cloudFile.Parent_Record_Id__c).getSObjectType().getDescribe().getName();
+            account = StorageRouting.accountFor(objectName);
+            if (account == null) {
+                setOutcome(
+                    cloudFile,
+                    STATUS_SKIPPED,
+                    'Object ' + objectName + ' has no active storage account in the Cloud Connector app.'
+                );
+            } else {
+                provider = StorageProviderFactory.create(account);
+                moveFile(cloudFile);
+            }
         } catch (Exception e) {
             setOutcome(cloudFile, STATUS_FAILED, e.getMessage());
         }
@@ -108,14 +120,10 @@ public without sharing class FileTransferService {
 
     /** Callout phase. Fills the row in memory; no DML here. */
     private void moveFile(Cloud_File__c cloudFile) {
-        cloudFile.Provider__c = setting.Provider__c;
+        cloudFile.Provider__c = account.Provider__c;
+        cloudFile.Storage_Account__c = account.Id;
         Id parentId = (Id) cloudFile.Parent_Record_Id__c;
         String objectName = parentId.getSObjectType().getDescribe().getName();
-
-        if (!CloudConnectorSettings.enabledObjects(setting).contains(objectName.toLowerCase())) {
-            setOutcome(cloudFile, STATUS_SKIPPED, 'Object ' + objectName + ' is not in Enabled_Objects__c.');
-            return;
-        }
 
         List<ContentVersion> versions = [
             SELECT Id, Title, FileExtension, ContentSize, Checksum, ContentDocumentId
@@ -226,32 +234,35 @@ public without sharing class FileTransferService {
     }
 
     /**
-     * Folder layout: <root>/<Object API name>/<Record name> - <Record Id>.
-     * Both levels are cached in Cloud_Folder__c (object folders keyed by the object API name),
-     * so renaming a record doesn't create a second folder and we don't search the provider every time.
+     * Folder layout per account: <account root>/<Object API name>/<Record name> - <Record Id>.
+     * Both levels are cached in Cloud_Folder__c under Folder_Key__c = "<account Id>:<object or record>",
+     * so renaming a record doesn't create a second folder, each account keeps its own folders, and we
+     * don't search the provider every time.
      */
     private String resolveRecordFolder(Id parentId, String objectName) {
+        String objectKey = folderKey(objectName);
+        String recordKey = folderKey(parentId);
         Map<String, Cloud_Folder__c> cache = new Map<String, Cloud_Folder__c>();
         for (Cloud_Folder__c folder : [
-            SELECT Id, Record_Id__c, Provider__c, External_Folder_Id__c
+            SELECT Id, Folder_Key__c, External_Folder_Id__c
             FROM Cloud_Folder__c
-            WHERE Record_Id__c IN :new List<String>{ objectName, parentId }
+            WHERE Folder_Key__c IN :new List<String>{ objectKey, recordKey }
         ]) {
-            if (folder.Provider__c == setting.Provider__c && String.isNotBlank(folder.External_Folder_Id__c)) {
-                cache.put(folder.Record_Id__c, folder);
+            if (String.isNotBlank(folder.External_Folder_Id__c)) {
+                cache.put(folder.Folder_Key__c, folder);
             }
         }
 
         String objectFolderId;
-        if (cache.containsKey(objectName)) {
-            objectFolderId = cache.get(objectName).External_Folder_Id__c;
+        if (cache.containsKey(objectKey)) {
+            objectFolderId = cache.get(objectKey).External_Folder_Id__c;
         } else {
-            objectFolderId = provider.ensureFolder(setting.Root_Folder_Id__c, objectName).id;
+            objectFolderId = provider.ensureFolder(account.Root_Folder_Id__c, objectName).id;
             cacheFolder(objectName, objectName, objectFolderId, objectName);
         }
 
-        if (cache.containsKey(parentId)) {
-            return cache.get(parentId).External_Folder_Id__c;
+        if (cache.containsKey(recordKey)) {
+            return cache.get(recordKey).External_Folder_Id__c;
         }
         String recordFolderName = recordFolderName(parentId, objectName);
         String recordFolderId = provider.ensureFolder(objectFolderId, recordFolderName).id;
@@ -259,16 +270,37 @@ public without sharing class FileTransferService {
         return recordFolderId;
     }
 
-    private void cacheFolder(String key, String objectName, String externalId, String path) {
+    private String folderKey(String recordIdOrObjectName) {
+        return account.Id + ':' + recordIdOrObjectName;
+    }
+
+    private void cacheFolder(String recordIdOrObjectName, String objectName, String externalId, String path) {
         foldersToCache.add(
             new Cloud_Folder__c(
-                Record_Id__c = key,
+                Folder_Key__c = folderKey(recordIdOrObjectName),
+                Record_Id__c = recordIdOrObjectName.left(80),
                 Object_Name__c = objectName,
-                Provider__c = setting.Provider__c,
+                Storage_Account__c = account.Id,
+                Provider__c = account.Provider__c,
                 External_Folder_Id__c = externalId,
                 Path__c = path.left(255)
             )
         );
+    }
+
+    /** Account configured for the record's object, or null when the object isn't configured. */
+    private static Cloud_Storage_Account__c configuredAccount(Id parentId) {
+        return StorageRouting.accountFor(parentId.getSObjectType().getDescribe().getName());
+    }
+
+    private static Id configuredAccountId(Id parentId) {
+        Cloud_Storage_Account__c configured = configuredAccount(parentId);
+        return configured == null ? null : configured.Id;
+    }
+
+    private static String accountProvider(Id parentId) {
+        Cloud_Storage_Account__c configured = configuredAccount(parentId);
+        return configured == null ? null : configured.Provider__c;
     }
 
     /** "<Name> - <Id>". Uses the object's name field, so it works for any enabled object. */

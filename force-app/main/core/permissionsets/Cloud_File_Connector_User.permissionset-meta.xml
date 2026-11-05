@@ -43,6 +43,8 @@
         >true</readable></fieldPermissions>
     <fieldPermissions><editable>false</editable><field>Cloud_File__c.Status__c</field><readable
         >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_File__c.Storage_Account__c</field><readable
+        >true</readable></fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Cloud File Connector User</label>
     <objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit

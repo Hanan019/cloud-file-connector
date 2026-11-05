@@ -1,10 +1,13 @@
 /**
- * Backs the Cloud Connector app's Settings tab: settings, storage accounts, connect and test.
- * Logic lives in ConnectorSettingsService / CredentialService; this class only adapts errors for the UI.
+ * Backs the Cloud Connector app's Settings tab: global settings, storage accounts and object routing.
+ * Logic lives in ConnectorSettingsService, StorageAccountService and ObjectSettingService; this class only
+ * adapts input and errors for the UI.
  */
 public with sharing class CloudConnectorAdminController {
     @TestVisible
     private static final String SETTINGS_TAB = 'Cloud_Connector_Settings';
+
+    // ---------- global settings ----------
 
     @AuraEnabled
     public static ConnectorSettingsService.SettingsData getSettings() {
@@ -29,37 +32,125 @@ public with sharing class CloudConnectorAdminController {
         }
     }
 
+    // ---------- storage accounts ----------
+
     @AuraEnabled
-    public static CredentialService.ConnectionData getConnection() {
+    public static List<StorageAccountService.AccountData> getAccounts() {
         try {
-            return CredentialService.describe(CloudConnectorSettings.get().Named_Credential__c);
+            return StorageAccountService.listAccounts();
         } catch (Exception e) {
             throw toAuraException(e);
         }
     }
 
-    /** OAuth sign-in URL for one account; the user comes back to the Settings tab afterwards. */
+    /** Add account, step 1: creates the credentials (setup objects only). */
     @AuraEnabled
-    public static String getConnectUrl(String principalKey) {
+    public static StorageAccountService.CredentialSetup prepareAccount(
+        String name,
+        String provider,
+        String rootFolderId
+    ) {
         try {
-            if (!ConnectorSettingsService.canManage()) {
-                throw new ConnectorSettingsService.SettingsException(System.Label.CFC_Error_No_Permission);
-            }
-            return CredentialService.connectUrl(
-                CloudConnectorSettings.get().Named_Credential__c,
-                principalKey,
-                settingsTabUrl()
+            return StorageAccountService.prepareAccount(name, provider, rootFolderId);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    /** Add account, step 2: saves the account record in its own transaction. */
+    @AuraEnabled
+    public static Id registerAccount(String name, String provider, String rootFolderId, String namedCredential) {
+        try {
+            return StorageAccountService.registerAccount(name, provider, rootFolderId, namedCredential);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    /** OAuth sign-in URL for an account; the user comes back to the Settings tab afterwards. */
+    @AuraEnabled
+    public static String getConnectUrl(Id accountId) {
+        try {
+            return StorageAccountService.connectUrl(accountId, settingsTabUrl());
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    @AuraEnabled
+    public static void disconnectAccount(Id accountId) {
+        try {
+            StorageAccountService.disconnect(accountId);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    /** Remove, step 1: deletes the record. Returns the credential to clean up in step 2 (or null). */
+    @AuraEnabled
+    public static String removeAccount(Id accountId) {
+        try {
+            return StorageAccountService.removeAccount(accountId);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    /** Remove, step 2: deletes the app-created credentials in their own transaction. */
+    @AuraEnabled
+    public static void deleteAccountCredentials(String namedCredential) {
+        try {
+            StorageAccountService.deleteAccountCredentials(namedCredential);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    /** Calls the provider with the account's credential and returns the signed-in account. */
+    @AuraEnabled
+    public static StorageAccount testAccount(Id accountId) {
+        try {
+            return StorageAccountService.testAccount(accountId);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    // ---------- objects ----------
+
+    @AuraEnabled
+    public static List<ObjectSettingService.ObjectData> getObjectSettings() {
+        try {
+            return ObjectSettingService.listSettings();
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<ObjectSettingService.ObjectOption> getAvailableObjects() {
+        try {
+            return ObjectSettingService.availableObjects();
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    @AuraEnabled
+    public static Id saveObjectSetting(String settingJson) {
+        try {
+            return ObjectSettingService.saveSetting(
+                (ObjectSettingService.ObjectData) JSON.deserialize(settingJson, ObjectSettingService.ObjectData.class)
             );
         } catch (Exception e) {
             throw toAuraException(e);
         }
     }
 
-    /** Calls the provider with the configured credential and returns the signed-in account. */
     @AuraEnabled
-    public static StorageAccount testConnection() {
+    public static void removeObjectSetting(Id settingId) {
         try {
-            return StorageProviderFactory.create().getAccount();
+            ObjectSettingService.removeSetting(settingId);
         } catch (Exception e) {
             throw toAuraException(e);
         }

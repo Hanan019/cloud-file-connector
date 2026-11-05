@@ -16,6 +16,14 @@ public with sharing class GoogleDriveProvider implements IStorageProvider {
 
     private final GoogleDriveClient client;
 
+    /** Base URL and least-privilege scope (drive.file: only files this app creates) for new accounts. */
+    public static StorageCredentialTemplate credentialTemplate() {
+        return new StorageCredentialTemplate(
+            'https://www.googleapis.com',
+            'openid https://www.googleapis.com/auth/drive.file'
+        );
+    }
+
     public GoogleDriveProvider(String namedCredential) {
         this.client = new GoogleDriveClient(namedCredential);
     }
