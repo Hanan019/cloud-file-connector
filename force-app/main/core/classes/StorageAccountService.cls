@@ -90,26 +90,12 @@ public with sharing class StorageAccountService {
      */
     public static CredentialSetup prepareAccount(String name, String provider, String rootFolderId) {
         ConnectorSettingsService.requireManage();
-        List<String> errors = new List<String>();
-        if (String.isBlank(name) || name.trim().length() > 80) {
-            errors.add(System.Label.CFC_Error_Account_Name);
-        }
-        if (!StorageProviderFactory.isSupported(provider)) {
-            errors.add(System.Label.CFC_Error_Provider);
-        }
-        if (String.isNotBlank(rootFolderId) && rootFolderId.trim().containsWhitespace()) {
-            errors.add(System.Label.CFC_Error_Root_Folder);
-        }
+        List<String> errors = validationErrors(name, provider, rootFolderId);
         String authProvider = CloudConnectorSettings.get().Auth_Provider__c;
         if (String.isBlank(authProvider)) {
             errors.add(System.Label.CFC_Error_Auth_Provider);
         }
-        if ([SELECT COUNT() FROM Cloud_Storage_Account__c WITH SYSTEM_MODE] >= MAX_ACCOUNTS) {
-            errors.add(LabelFormatter.format(System.Label.CFC_Error_Max_Accounts, new List<Object>{ MAX_ACCOUNTS }));
-        }
-        if (!errors.isEmpty()) {
-            throw new AccountException(String.join(errors, ' '));
-        }
+        throwIfAny(errors);
 
         String namedCredential = nextCredentialName();
         String externalCredential = namedCredential + '_EC';
@@ -135,6 +121,8 @@ public with sharing class StorageAccountService {
      */
     public static Id registerAccount(String name, String provider, String rootFolderId, String namedCredential) {
         ConnectorSettingsService.requireManage();
+        // Same checks as step 1: the API can be called directly, or twice from two tabs.
+        throwIfAny(validationErrors(name, provider, rootFolderId));
         Boolean appNamed = namedCredential != null && namedCredential.startsWith(CREDENTIAL_PREFIX);
         Boolean registered =
             [
@@ -220,6 +208,30 @@ public with sharing class StorageAccountService {
             );
         }
         return result;
+    }
+
+    /** Name, provider, root folder and the account limit. */
+    private static List<String> validationErrors(String name, String provider, String rootFolderId) {
+        List<String> errors = new List<String>();
+        if (String.isBlank(name) || name.trim().length() > 80) {
+            errors.add(System.Label.CFC_Error_Account_Name);
+        }
+        if (!StorageProviderFactory.isSupported(provider)) {
+            errors.add(System.Label.CFC_Error_Provider);
+        }
+        if (String.isNotBlank(rootFolderId) && rootFolderId.trim().containsWhitespace()) {
+            errors.add(System.Label.CFC_Error_Root_Folder);
+        }
+        if ([SELECT COUNT() FROM Cloud_Storage_Account__c WITH SYSTEM_MODE] >= MAX_ACCOUNTS) {
+            errors.add(LabelFormatter.format(System.Label.CFC_Error_Max_Accounts, new List<Object>{ MAX_ACCOUNTS }));
+        }
+        return errors;
+    }
+
+    private static void throwIfAny(List<String> errors) {
+        if (!errors.isEmpty()) {
+            throw new AccountException(String.join(errors, ' '));
+        }
     }
 
     @TestVisible

@@ -103,6 +103,46 @@ private class FileTransferServiceTest {
     }
 
     @IsTest
+    static void cachesFoldersPerAccountWithoutTouchingOtherAccounts() {
+        useSettings();
+        Lead lead = TestDataFactory.createLead();
+        // Folders cached earlier for another account (same object and record, different key).
+        insert new List<Cloud_Folder__c>{
+            new Cloud_Folder__c(Folder_Key__c = 'OTHER:Lead', Record_Id__c = 'Lead', External_Folder_Id__c = 'OLDOBJ'),
+            new Cloud_Folder__c(
+                Folder_Key__c = 'OTHER:' + lead.Id,
+                Record_Id__c = lead.Id,
+                External_Folder_Id__c = 'OLDREC'
+            )
+        };
+        ContentVersion version = TestDataFactory.createFile(lead.Id, 'Quote', 'pdf', BODY);
+        Cloud_File__c pending = pendingFor(version, lead.Id);
+        Test.setMock(
+            HttpCalloutMock.class,
+            new GoogleDriveCalloutMock()
+                .add(200, '{"files":[{"id":"OBJFOLDER","name":"Lead"}]}')
+                .add(200, '{"files":[]}')
+                .add(200, '{"id":"RECFOLDER","name":"Ada Lovelace"}')
+                .add(200, '{"id":"FILE1"}')
+                .add(200, uploadedJson('FILE1', BODY, version.Checksum))
+        );
+
+        Test.startTest();
+        new FileTransferService().transfer(pending.Id);
+        Test.stopTest();
+
+        Map<String, String> folderIds = new Map<String, String>();
+        for (Cloud_Folder__c f : [SELECT Folder_Key__c, External_Folder_Id__c FROM Cloud_Folder__c]) {
+            folderIds.put(f.Folder_Key__c, f.External_Folder_Id__c);
+        }
+        Assert.areEqual(4, folderIds.size(), 'One cache row per account and folder: ' + folderIds);
+        Assert.areEqual('OLDOBJ', folderIds.get('OTHER:Lead'));
+        Assert.areEqual('OLDREC', folderIds.get('OTHER:' + lead.Id));
+        Assert.areEqual('OBJFOLDER', folderIds.get(account.Id + ':Lead'));
+        Assert.areEqual('RECFOLDER', folderIds.get(account.Id + ':' + lead.Id));
+    }
+
+    @IsTest
     static void usesCachedFoldersWithoutSearching() {
         useSettings();
         Lead lead = TestDataFactory.createLead();

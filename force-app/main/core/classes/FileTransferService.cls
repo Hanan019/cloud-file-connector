@@ -354,7 +354,7 @@ public without sharing class FileTransferService {
     private void saveResults(Cloud_File__c cloudFile) {
         if (!foldersToCache.isEmpty()) {
             // Cache only: a failure here must not block the transfer result.
-            Database.upsert(foldersToCache, Cloud_Folder__c.Record_Id__c, false);
+            Database.upsert(foldersToCache, Cloud_Folder__c.Folder_Key__c, false);
         }
         update cloudFile;
 

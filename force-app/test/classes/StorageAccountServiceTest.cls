@@ -89,7 +89,18 @@ private class StorageAccountServiceTest {
                 Assert.isTrue(message.contains(System.Label.CFC_Error_Auth_Provider), message);
                 Assert.isTrue(message.contains(String.valueOf(StorageAccountService.MAX_ACCOUNTS)), message);
             }
+            // Step 2 repeats the checks, so it can't bypass the limit or save a bad account.
+            try {
+                StorageAccountService.registerAccount(null, 'SharePoint', null, 'CFC_Storage_1');
+                Assert.fail('Expected AccountException from registerAccount');
+            } catch (StorageAccountService.AccountException e) {
+                String message = e.getMessage();
+                Assert.isTrue(message.contains(System.Label.CFC_Error_Account_Name), message);
+                Assert.isTrue(message.contains(System.Label.CFC_Error_Provider), message);
+                Assert.isTrue(message.contains(String.valueOf(StorageAccountService.MAX_ACCOUNTS)), message);
+            }
         }
+        Assert.areEqual(StorageAccountService.MAX_ACCOUNTS, [SELECT COUNT() FROM Cloud_Storage_Account__c]);
     }
 
     @IsTest

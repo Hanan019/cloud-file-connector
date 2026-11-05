@@ -47,7 +47,12 @@ public with sharing class StorageAccessPermission {
     }
 
     private static Id ensurePermissionSet() {
-        List<PermissionSet> existing = [SELECT Id FROM PermissionSet WHERE Name = :permissionSetName LIMIT 1];
+        List<PermissionSet> existing = [
+            SELECT Id
+            FROM PermissionSet
+            WHERE Name = :permissionSetName AND NamespacePrefix = NULL
+            LIMIT 1
+        ];
         if (!existing.isEmpty()) {
             return existing[0].Id;
         }
