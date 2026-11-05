@@ -1,0 +1,25 @@
+/* The results list sits in the page flow (not a floating dropdown) so the modal body never clips it. */
+.object-list {
+    max-height: 15rem;
+    overflow-y: auto;
+    margin-top: 0.25rem;
+    border: 1px solid var(--slds-g-color-border-base-1, #c9c9c9);
+    border-radius: 0.25rem;
+}
+
+.object-option {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+}
+
+.object-option:hover,
+.object-option.is-highlighted {
+    background: var(--slds-g-color-neutral-base-95, #f3f3f3);
+}
+
+.option-label {
+    font-weight: 600;
+}

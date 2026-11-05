@@ -697,7 +697,7 @@
         <language>en_US</language>
         <protected>false</protected>
         <shortDescription>Search objects</shortDescription>
-        <value>Search objects</value>
+        <value>Search objects by name, e.g. Account</value>
     </labels>
     <labels>
         <fullName>CFC_No_Objects</fullName>
@@ -779,5 +779,37 @@
         <shortDescription>Access help</shortDescription>
         <value
         >Users who attach files need the Cloud Connector Storage Access permission set. It is created when you add an account.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_No_Matching_Objects</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>No matching objects</shortDescription>
+        <value>No objects match your search.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Object_Required</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Object missing</shortDescription>
+        <value>Select an object from the list.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Clear_Selection</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Clear selection</shortDescription>
+        <value>Clear selection</value>
+    </labels>
+    <labels>
+        <fullName>CFC_More_Results</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>More results</shortDescription>
+        <value>Showing the first {0} matches. Keep typing to narrow the list.</value>
     </labels>
 </CustomLabels>

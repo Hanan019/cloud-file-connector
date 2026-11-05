@@ -8,22 +8,99 @@
             </p>
         </template>
         <template lwc:else>
-            <lightning-input
-                class="search-input"
-                type="search"
-                label={labels.search}
-                value={searchTerm}
-                onchange={handleSearch}
-            ></lightning-input>
-            <lightning-combobox
-                data-validate
-                class="object-input slds-m-top_small"
-                label={labels.object}
-                options={objectOptions}
-                value={objectValue}
-                required
-                onchange={handleObject}
-            ></lightning-combobox>
+            <!-- One searchable picker (SLDS combobox pattern): type to filter, pick from the list below. -->
+            <div class={objectFormClass}>
+                <label class="slds-form-element__label" for="object-search">
+                    <abbr class="slds-required" title="required">*</abbr>{labels.object}
+                </label>
+                <div class="slds-form-element__control">
+                    <div class="slds-combobox_container">
+                        <div class="slds-combobox slds-is-open">
+                            <template lwc:if={selectedOption}>
+                                <div class="slds-input-has-icon slds-input-has-icon_right">
+                                    <input
+                                        id="object-selected"
+                                        class="slds-input selected-object"
+                                        type="text"
+                                        value={selectedOption.display}
+                                        readonly
+                                    />
+                                    <button
+                                        class="slds-button slds-button_icon slds-input__icon slds-input__icon_right clear-button"
+                                        title={labels.clear}
+                                        onclick={handleClear}
+                                    >
+                                        <lightning-icon
+                                            icon-name="utility:close"
+                                            size="x-small"
+                                            alternative-text={labels.clear}
+                                        ></lightning-icon>
+                                    </button>
+                                </div>
+                            </template>
+                            <template lwc:else>
+                                <div class="slds-input-has-icon slds-input-has-icon_left">
+                                    <lightning-icon
+                                        class="slds-input__icon slds-input__icon_left"
+                                        icon-name="utility:search"
+                                        size="x-small"
+                                    ></lightning-icon>
+                                    <input
+                                        id="object-search"
+                                        class="slds-input search-input"
+                                        type="text"
+                                        role="combobox"
+                                        autocomplete="off"
+                                        aria-autocomplete="list"
+                                        aria-controls="object-listbox"
+                                        aria-activedescendant={activeDescendant}
+                                        placeholder={labels.search}
+                                        value={searchTerm}
+                                        oninput={handleSearch}
+                                        onkeydown={handleKeyDown}
+                                    />
+                                </div>
+                                <div
+                                    id="object-listbox"
+                                    class="slds-listbox slds-listbox_vertical object-list"
+                                    role="listbox"
+                                    onmousedown={preventBlur}
+                                >
+                                    <template for:each={objectOptions} for:item="option">
+                                        <div
+                                            key={option.value}
+                                            id={option.domId}
+                                            class={option.className}
+                                            role="option"
+                                            aria-selected={option.highlighted}
+                                            data-value={option.value}
+                                            onclick={handlePick}
+                                        >
+                                            <span class="slds-truncate option-label">{option.label}</span>
+                                            <span class="slds-text-color_weak slds-truncate">{option.value}</span>
+                                        </div>
+                                    </template>
+                                    <template lwc:if={noMatches}>
+                                        <p class="slds-p-around_small slds-text-color_weak no-matches">
+                                            {labels.noMatches}
+                                        </p>
+                                    </template>
+                                </div>
+                                <template lwc:if={hasMore}>
+                                    <p
+                                        class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small more-results"
+                                    >
+                                        {moreResultsText}
+                                    </p>
+                                </template>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+                <template lwc:if={showObjectError}>
+                    <div class="slds-form-element__help object-error">{labels.objectRequired}</div>
+                </template>
+            </div>
         </template>
         <lightning-combobox
             data-validate
