@@ -77,7 +77,11 @@ private class ContentDocumentLinkTriggerHandlerTest {
 
         ContentDocumentLinkTriggerHandler.afterInsert(links);
 
-        Assert.areEqual(2, Limits.getQueries() - queriesBefore, 'Notes check + duplicate check only');
+        Assert.areEqual(
+            3,
+            Limits.getQueries() - queriesBefore,
+            'Notes, duplicates, file names: fixed for any batch size'
+        );
         Assert.areEqual(1, Limits.getDmlStatements() - dmlBefore, 'One insert for all rows');
         Assert.areEqual(200, [SELECT COUNT() FROM Cloud_File__c WHERE Contact__c = :contact.Id]);
         Assert.areEqual(1, transferJobs(), 'One job for the whole batch');

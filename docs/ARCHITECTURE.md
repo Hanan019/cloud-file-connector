@@ -42,7 +42,7 @@ A scheduled retry job (later slice) picks up `Failed` rows below the retry limit
 | Service          | `main/core/classes`                   | `FileTransferService` (orchestrates steps 1–6), `FileTransferQueueable`, `CloudConnectorSettings`, `MimeTypes`  |
 | Provider port    | `main/core/classes`                   | `IStorageProvider`, `StorageProviderFactory`, DTOs (`StorageFolder`, `StorageFile`), `StorageProviderException` |
 | Provider adapter | `main/providers/google-drive`         | `GoogleDriveProvider`, `GoogleDriveClient` (HTTP), two-step upload (ADR-0005)                                   |
-| UI               | `main/ui`                             | `cloudFileList` LWC, `CloudFileController`                                                                      |
+| UI               | `main/ui`                             | `cloudFileList` LWC (upload, list, in-Salesforce preview), `CloudFileController`, Custom Labels                 |
 | Org config       | `unpackaged/google-drive-auth`        | Auth Provider, External Credential, Named Credential, permission set (no secrets, ADR-0007)                     |
 
 ### Provider port
@@ -60,6 +60,17 @@ public interface IStorageProvider {
 
 `StorageProviderFactory` picks the adapter from `Cloud_Connector_Setting__mdt.Provider__c`.
 Adding SharePoint = one new folder `providers/sharepoint` + one factory entry. Core does not change.
+
+### Record page component (`cloudFileList`)
+
+- Lists the record's `Cloud_File__c` rows through `CloudFileController.getFiles` (`WITH USER_MODE`).
+- Upload button (`lightning-file-upload`) attaches files to the record, which fires the trigger.
+- While any row is `Pending`, it reloads every 5 s (max 3 min), so the link appears without a page refresh.
+- Clicking a moved file opens `Preview_Url__c` in a modal iframe, with "Open in cloud storage" (`Web_Url__c`).
+  The iframe needs the CSP Trusted Site `Cloud_File_Connector_Google_Drive` (`frame-src`, LEX), which lives in
+  the provider folder because it is provider-specific.
+- All text comes from Custom Labels `CFC_*`. Users need `Cloud_File_Connector_User` (object, fields, class).
+- Pending rows already carry file name and size (set when the row is created).
 
 ## 4. Data model
 

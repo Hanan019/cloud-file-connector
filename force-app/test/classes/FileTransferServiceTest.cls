@@ -412,7 +412,16 @@ private class FileTransferServiceTest {
         Cloud_File__c row = pendingFor(version, lead.Id);
 
         row = [
-            SELECT Status__c, Lead__c, Contact__c, Parent_Record_Id__c, Source_Content_Document_Id__c, Attempts__c
+            SELECT
+                Status__c,
+                Lead__c,
+                Contact__c,
+                Parent_Record_Id__c,
+                Source_Content_Document_Id__c,
+                Attempts__c,
+                File_Name__c,
+                File_Extension__c,
+                Size_Bytes__c
             FROM Cloud_File__c
             WHERE Id = :row.Id
         ];
@@ -422,5 +431,8 @@ private class FileTransferServiceTest {
         Assert.areEqual(lead.Id, row.Parent_Record_Id__c);
         Assert.areEqual(version.ContentDocumentId, row.Source_Content_Document_Id__c);
         Assert.areEqual(0, row.Attempts__c);
+        Assert.areEqual('Quote.pdf', row.File_Name__c, 'Name is known while the file is moving');
+        Assert.areEqual('pdf', row.File_Extension__c);
+        Assert.areEqual(BODY.size(), row.Size_Bytes__c);
     }
 }

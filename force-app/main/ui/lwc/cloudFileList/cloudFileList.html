@@ -1,0 +1,116 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:file">
+        <lightning-button-icon
+            slot="actions"
+            icon-name="utility:refresh"
+            alternative-text={labels.refresh}
+            title={labels.refresh}
+            onclick={handleRefresh}
+        ></lightning-button-icon>
+
+        <div class="slds-p-horizontal_medium slds-is-relative">
+            <lightning-file-upload
+                label={labels.upload}
+                name="cloudFileUpload"
+                record-id={recordId}
+                multiple
+                onuploadfinished={handleUploadFinished}
+            ></lightning-file-upload>
+
+            <template lwc:if={isLoading}>
+                <lightning-spinner size="small" alternative-text={labels.loading}></lightning-spinner>
+            </template>
+
+            <template lwc:if={error}>
+                <p class="slds-text-color_error slds-m-top_small" role="alert">{error}</p>
+            </template>
+
+            <template lwc:if={hasFiles}>
+                <ul class="slds-has-dividers_bottom-space slds-m-top_small">
+                    <template for:each={files} for:item="file">
+                        <li key={file.id} class="slds-item">
+                            <div class="slds-media slds-media_center">
+                                <div class="slds-media__figure">
+                                    <lightning-icon icon-name={file.iconName} size="small"></lightning-icon>
+                                </div>
+                                <div class="slds-media__body">
+                                    <template lwc:if={file.isMoved}>
+                                        <a
+                                            class="file-link slds-truncate"
+                                            href={file.webUrl}
+                                            data-id={file.id}
+                                            title={labels.preview}
+                                            onclick={handlePreview}
+                                            >{file.name}</a
+                                        >
+                                    </template>
+                                    <template lwc:else>
+                                        <span class="slds-truncate">{file.name}</span>
+                                    </template>
+                                    <p class="slds-text-body_small slds-text-color_weak">
+                                        <span>{file.size}</span>
+                                        <template lwc:if={file.movedOn}>
+                                            <span> · </span>
+                                            <lightning-formatted-date-time
+                                                value={file.movedOn}
+                                                year="numeric"
+                                                month="short"
+                                                day="numeric"
+                                                hour="2-digit"
+                                                minute="2-digit"
+                                            ></lightning-formatted-date-time>
+                                        </template>
+                                        <template lwc:if={file.statusText}>
+                                            <span class="file-status" title={file.reason}> · {file.statusText}</span>
+                                        </template>
+                                    </p>
+                                </div>
+                            </div>
+                        </li>
+                    </template>
+                </ul>
+            </template>
+
+            <template lwc:if={showEmpty}>
+                <p class="empty slds-text-color_weak slds-m-vertical_small">{labels.noFiles}</p>
+            </template>
+        </div>
+    </lightning-card>
+
+    <template lwc:if={selected}>
+        <section
+            role="dialog"
+            tabindex="-1"
+            aria-modal="true"
+            aria-labelledby="cfc-preview-title"
+            class="slds-modal slds-fade-in-open slds-modal_large"
+            onkeydown={handleModalKeydown}
+        >
+            <div class="slds-modal__container">
+                <div class="slds-modal__header">
+                    <h1 id="cfc-preview-title" class="slds-modal__title slds-hyphenate slds-truncate">
+                        {selected.name}
+                    </h1>
+                </div>
+                <div class="slds-modal__content preview-body">
+                    <iframe class="preview-frame" src={selected.previewUrl} title={selected.name}></iframe>
+                </div>
+                <div class="slds-modal__footer">
+                    <lightning-button
+                        class="open-button"
+                        label={labels.openInStorage}
+                        icon-name="utility:new_window"
+                        onclick={handleOpenInStorage}
+                    ></lightning-button>
+                    <lightning-button
+                        class="close-button slds-m-left_x-small"
+                        variant="brand"
+                        label={labels.close}
+                        onclick={handleClosePreview}
+                    ></lightning-button>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+    </template>
+</template>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomLabels xmlns="http://soap.sforce.com/2006/04/metadata">
+    <labels>
+        <fullName>CFC_Cloud_Files</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Card title</shortDescription>
+        <value>Cloud Files</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Upload</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Upload label</shortDescription>
+        <value>Upload to cloud storage</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Refresh</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Refresh button</shortDescription>
+        <value>Refresh</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Loading</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Loading text</shortDescription>
+        <value>Loading</value>
+    </labels>
+    <labels>
+        <fullName>CFC_No_Files</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Empty state</shortDescription>
+        <value>No files in cloud storage yet. Files you attach here move automatically.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Preview</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Preview action</shortDescription>
+        <value>Preview</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Open_In_Storage</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Open in provider</shortDescription>
+        <value>Open in cloud storage</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Close</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Close</shortDescription>
+        <value>Close</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Status_Pending</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Pending status</shortDescription>
+        <value>Moving to cloud storage…</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Status_Failed</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Failed status</shortDescription>
+        <value>Not moved, still in Salesforce Files</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Status_Skipped</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Skipped status</shortDescription>
+        <value>Kept in Salesforce Files</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Load_Error</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Load error</shortDescription>
+        <value>Could not load cloud files.</value>
+    </labels>
+</CustomLabels>

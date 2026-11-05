@@ -31,6 +31,14 @@ public without sharing class FileTransferService {
      */
     public static List<Cloud_File__c> createPendingRecords(Map<Id, Id> parentIdByDocumentId) {
         Cloud_Connector_Setting__mdt setting = CloudConnectorSettings.get();
+        // Name and size up front so the record page can show the file while it is moving.
+        Map<Id, ContentDocument> documents = new Map<Id, ContentDocument>(
+            [
+                SELECT Id, Title, FileExtension, ContentSize
+                FROM ContentDocument
+                WHERE Id IN :parentIdByDocumentId.keySet()
+            ]
+        );
         List<Cloud_File__c> rows = new List<Cloud_File__c>();
         for (Id documentId : parentIdByDocumentId.keySet()) {
             Id parentId = parentIdByDocumentId.get(documentId);
@@ -41,6 +49,12 @@ public without sharing class FileTransferService {
                 Parent_Record_Id__c = parentId,
                 Source_Content_Document_Id__c = documentId
             );
+            ContentDocument document = documents.get(documentId);
+            if (document != null) {
+                row.File_Name__c = fileName(document.Title, document.FileExtension).left(255);
+                row.File_Extension__c = document.FileExtension == null ? null : document.FileExtension.left(40);
+                row.Size_Bytes__c = document.ContentSize;
+            }
             SObjectType parentType = parentId.getSObjectType();
             if (parentType == Lead.SObjectType) {
                 row.Lead__c = parentId;
@@ -279,8 +293,12 @@ public without sharing class FileTransferService {
     }
 
     private static String fileName(ContentVersion version) {
-        String title = String.isBlank(version.Title) ? 'file' : version.Title;
-        String extension = version.FileExtension;
+        return fileName(version.Title, version.FileExtension);
+    }
+
+    /** Title plus extension, without doubling it ("Notes.txt" + "txt" stays "Notes.txt"). */
+    private static String fileName(String rawTitle, String extension) {
+        String title = String.isBlank(rawTitle) ? 'file' : rawTitle;
         if (String.isBlank(extension) || title.toLowerCase().endsWith('.' + extension.toLowerCase())) {
             return title;
         }
