@@ -52,7 +52,9 @@ jobs:
                 numFailures: .runTestResult.numFailures,
                 failures: ([.runTestResult.failures // empty] | flatten | map({name, methodName, message}))
               }' validate.json || cat validate.json
-          RUN=$(jq -r '.result.details.runTestResult.numTestsRun // 0' validate.json)
+          sf --version
+          jq '.result | {status, checkOnly, runTestsEnabled, testLevel, numberTestsTotal, numberTestsCompleted, numberTestErrors, runTestResultKeys: (.details.runTestResult // {} | keys)}' validate.json || true
+          RUN=$(jq -r '[.result.details.runTestResult.numTestsRun, .result.numberTestsCompleted, 0] | map(select(. != null) | tonumber) | max' validate.json)
           if [ "${STATUS:-0}" != 0 ]; then jq -r '.message // empty' validate.json; exit 1; fi
           if [ "$RUN" = 0 ]; then echo "No Apex tests ran"; exit 1; fi
           echo "Apex tests run: $RUN"
