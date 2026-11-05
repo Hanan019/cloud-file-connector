@@ -1,11 +1,23 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <applicationVisibilities>
+        <application>Cloud_Connector</application>
+        <visible>true</visible>
+    </applicationVisibilities>
+    <classAccesses>
+        <apexClass>CloudConnectorAdminController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <classAccesses>
         <apexClass>CloudFileController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <customMetadataTypeAccesses><enabled>true</enabled><name
         >Cloud_Connector_Setting__mdt</name></customMetadataTypeAccesses>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>Cloud_Connector_Manage_Settings</name>
+    </customPermissions>
     <description
     >Full access to Cloud File Connector data and settings. Give to admins and the user that runs transfer jobs.</description>
     <fieldPermissions><editable>true</editable><field>Cloud_File__c.Lead__c</field><readable
@@ -64,4 +76,16 @@
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit
         >true</allowEdit><allowRead>true</allowRead><modifyAllRecords>true</modifyAllRecords><object
         >Cloud_Folder__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
+    <tabSettings>
+        <tab>Cloud_Connector_Settings</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Cloud_File__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Cloud_Folder__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
 </PermissionSet>

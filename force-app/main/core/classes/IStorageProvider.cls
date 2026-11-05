@@ -18,6 +18,9 @@ public interface IStorageProvider {
     /** Lets anyone who has the link view the file, so every Salesforce user can open the preview (ADR-0008). */
     void shareWithLink(String externalFileId);
 
+    /** The connected account and its storage, used by "Test connection" in the Cloud Connector app. */
+    StorageAccount getAccount();
+
     /** URL that shows the file in an embeddable preview. */
     String getPreviewUrl(String externalFileId);
 }

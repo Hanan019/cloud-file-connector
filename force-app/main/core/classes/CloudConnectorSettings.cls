@@ -3,8 +3,13 @@
  * Tests swap the record with setForTest() because custom metadata can't be inserted.
  */
 public with sharing class CloudConnectorSettings {
+    public static final String DEFAULT_RECORD = 'Default';
+
+    /** Objects the package can move files for (each has a lookup on Cloud_File__c). */
+    public static final List<String> SUPPORTED_OBJECTS = new List<String>{ 'Lead', 'Contact' };
+
     @TestVisible
-    private static String recordName = 'Default';
+    private static String recordName = DEFAULT_RECORD;
 
     private static Cloud_Connector_Setting__mdt cached;
 

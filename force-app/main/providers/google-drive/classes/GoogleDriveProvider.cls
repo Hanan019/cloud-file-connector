@@ -106,6 +106,29 @@ public with sharing class GoogleDriveProvider implements IStorageProvider {
         );
     }
 
+    /** Drive "about": who is signed in and how much storage is used. limit is missing for unlimited plans. */
+    public StorageAccount getAccount() {
+        Map<String, Object> about = client.getJson(
+            '/drive/v3/about?fields=' + encode('user(displayName,emailAddress),storageQuota(limit,usage)')
+        );
+        StorageAccount account = new StorageAccount();
+        Map<String, Object> user = (Map<String, Object>) about.get('user');
+        if (user != null) {
+            account.email = (String) user.get('emailAddress');
+            account.displayName = (String) user.get('displayName');
+        }
+        Map<String, Object> quota = (Map<String, Object>) about.get('storageQuota');
+        if (quota != null) {
+            account.usageBytes = toLong(quota.get('usage'));
+            account.limitBytes = toLong(quota.get('limit'));
+        }
+        return account;
+    }
+
+    private static Long toLong(Object value) {
+        return value == null ? null : Long.valueOf(String.valueOf(value));
+    }
+
     public String getPreviewUrl(String externalFileId) {
         requireId(externalFileId);
         return 'https://drive.google.com/file/d/' + encode(externalFileId) + '/preview';

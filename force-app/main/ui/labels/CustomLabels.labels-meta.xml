@@ -96,4 +96,382 @@
         <shortDescription>Load error</shortDescription>
         <value>Could not load cloud files.</value>
     </labels>
+    <labels>
+        <fullName>CFC_Error_No_Permission</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>No settings permission</shortDescription>
+        <value>You need the Cloud Connector Manage Settings permission to change settings or connect accounts.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Delay</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Invalid delay</shortDescription>
+        <value>Delay must be a whole number from 0 to 10 minutes.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Max_Size</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Invalid max size</shortDescription>
+        <value>Maximum file size must be from 1 to 10 MB.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Max_Attempts</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Invalid attempts</shortDescription>
+        <value>Max attempts must be from 1 to 10.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Unsupported_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Unsupported object</shortDescription>
+        <value>Files can&apos;t be moved for {0}.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Objects</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>No objects</shortDescription>
+        <value>Choose at least one object before turning automatic moving on.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Provider</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Invalid provider</shortDescription>
+        <value>Choose a supported storage provider.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Root_Folder</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Invalid root folder</shortDescription>
+        <value>Root folder id can&apos;t contain spaces.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Named_Credential</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Named credential missing</shortDescription>
+        <value>Named credential {0} was not found, or you don&apos;t have access to it.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Principal</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Unknown account</shortDescription>
+        <value>Account {0} can&apos;t be connected from here.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Settings_Title</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings page title</shortDescription>
+        <value>Cloud Connector Settings</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Section_Moving</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Section: moving</shortDescription>
+        <value>Moving files</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Section_Storage</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Section: storage</shortDescription>
+        <value>Storage</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Section_Accounts</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Section: accounts</shortDescription>
+        <value>Storage accounts</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Active</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: active</shortDescription>
+        <value>Move files automatically</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Help_Active</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Help: active</shortDescription>
+        <value>When on, files attached to the selected objects move to cloud storage right after upload.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Objects</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: objects</shortDescription>
+        <value>Objects</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Delay</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: delay</shortDescription>
+        <value>Delay before moving (minutes)</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Max_Size</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: max size</shortDescription>
+        <value>Maximum file size (MB)</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Help_Max_Size</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Help: max size</shortDescription>
+        <value>Larger files stay in Salesforce. Apex can move up to 10 MB.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Max_Attempts</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: attempts</shortDescription>
+        <value>Max attempts per file</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Delete</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: delete</shortDescription>
+        <value>Delete the Salesforce copy after a verified upload</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Share</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: share</shortDescription>
+        <value>Share moved files with a view-only link</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Help_Share</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Help: share</shortDescription>
+        <value>Needed so users can open the preview. Anyone with the link can view the file.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Provider</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: provider</shortDescription>
+        <value>Storage provider</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Named_Credential</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: named credential</shortDescription>
+        <value>Named credential</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Root_Folder</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Field: root folder</shortDescription>
+        <value>Root folder id (optional)</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Help_Root_Folder</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Help: root folder</shortDescription>
+        <value>Folder that holds the object folders. Leave blank to use the top level of the connected account.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Save</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Save</shortDescription>
+        <value>Save</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Cancel</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Cancel</shortDescription>
+        <value>Cancel</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Saving</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Saving</shortDescription>
+        <value>Saving… settings usually apply within a few seconds.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Saved</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Saved</shortDescription>
+        <value>Settings saved.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Save_Slow</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Save slow</shortDescription>
+        <value>Still saving. If the change doesn&apos;t appear, check Setup &gt; Deployment Status.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Read_Only</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Read-only notice</shortDescription>
+        <value
+        >You can view these settings. To change them, ask an admin for the Cloud Connector Manage Settings permission.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Connect</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Connect</shortDescription>
+        <value>Connect</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Reconnect</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Reconnect</shortDescription>
+        <value>Reconnect</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Test_Connection</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Test connection</shortDescription>
+        <value>Test connection</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Connection_Ok</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Connection ok</shortDescription>
+        <value>Connected as {0}. Storage used: {1} of {2}.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Unlimited</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Unlimited</shortDescription>
+        <value>unlimited</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Col_Account</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Column: account</shortDescription>
+        <value>Account</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Col_Credential</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Column: credential</shortDescription>
+        <value>External credential</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Col_Type</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Column: type</shortDescription>
+        <value>Type</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Col_Status</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Column: status</shortDescription>
+        <value>Status</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Status_Connected</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Status connected</shortDescription>
+        <value>Connected</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Status_Not_Connected</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Status not connected</shortDescription>
+        <value>Not connected</value>
+    </labels>
+    <labels>
+        <fullName>CFC_No_Accounts</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>No accounts</shortDescription>
+        <value>No accounts found for this named credential.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Accounts_Help</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Accounts help</shortDescription>
+        <value
+        >Connect signs you in with the storage account that will own the moved files. You&apos;ll come back here afterwards.</value>
+    </labels>
 </CustomLabels>

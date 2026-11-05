@@ -9,6 +9,11 @@ public with sharing class StorageProviderFactory {
         return create(CloudConnectorSettings.get());
     }
 
+    /** True when an adapter exists for this Provider__c value (the global value set may list more). */
+    public static Boolean isSupported(String provider) {
+        return provider == GOOGLE_DRIVE;
+    }
+
     public static IStorageProvider create(Cloud_Connector_Setting__mdt setting) {
         if (String.isBlank(setting.Named_Credential__c)) {
             throw new StorageProviderException('Named_Credential__c is not set in Cloud Connector Settings.');
