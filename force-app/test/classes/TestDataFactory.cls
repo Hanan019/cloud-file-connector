@@ -5,15 +5,18 @@
 public class TestDataFactory {
     public static final String TEST_NAMED_CREDENTIAL = 'Test_Drive_NC';
 
-    /** Active__c and Share_With_Link__c are false so tests opt in to the trigger and the sharing call. */
-    public static Cloud_Connector_Setting__mdt settings(String provider, String namedCredential) {
+    public static final String TEST_EXTERNAL_CREDENTIAL = 'Test_Drive_EC';
+    public static final String TEST_AUTH_PROVIDER = 'Test_Auth';
+
+    /**
+     * Global settings. Active__c and Share_With_Link__c are false so tests opt in to the trigger and the
+     * sharing call. Accounts and object routing are records: see createAccount() / routeObject().
+     */
+    public static Cloud_Connector_Setting__mdt googleDriveSettings() {
         return new Cloud_Connector_Setting__mdt(
             DeveloperName = 'Test',
             Active__c = false,
-            Provider__c = provider,
-            Named_Credential__c = namedCredential,
-            Root_Folder_Id__c = null,
-            Enabled_Objects__c = 'Lead,Contact',
+            Auth_Provider__c = TEST_AUTH_PROVIDER,
             Delay_Minutes__c = 0,
             Share_With_Link__c = false,
             Max_File_Size_MB__c = 10,
@@ -22,8 +25,59 @@ public class TestDataFactory {
         );
     }
 
-    public static Cloud_Connector_Setting__mdt googleDriveSettings() {
-        return settings('Google_Drive', TEST_NAMED_CREDENTIAL);
+    /** A Google Drive storage account that calls through TEST_NAMED_CREDENTIAL. */
+    public static Cloud_Storage_Account__c createAccount(String rootFolderId) {
+        Cloud_Storage_Account__c account = new Cloud_Storage_Account__c(
+            Name = 'Test Drive',
+            Provider__c = 'Google_Drive',
+            Named_Credential__c = TEST_NAMED_CREDENTIAL,
+            External_Credential__c = TEST_EXTERNAL_CREDENTIAL,
+            Principal_Name__c = 'IntegrationUser',
+            Root_Folder_Id__c = rootFolderId,
+            Managed_By_App__c = true
+        );
+        insert account;
+        return account;
+    }
+
+    /** Sends an object's files to the account. */
+    public static Cloud_Object_Setting__c routeObject(String objectApiName, Id accountId) {
+        Cloud_Object_Setting__c setting = new Cloud_Object_Setting__c(
+            Name = objectApiName,
+            Object_API_Name__c = objectApiName,
+            Storage_Account__c = accountId,
+            Active__c = true
+        );
+        insert setting;
+        StorageRouting.reset();
+        return setting;
+    }
+
+    /** Settings + one account that receives Lead and Contact files. Returns the account. */
+    public static Cloud_Storage_Account__c configureGoogleDrive(String rootFolderId) {
+        CloudConnectorSettings.setForTest(googleDriveSettings());
+        Cloud_Storage_Account__c account = createAccount(rootFolderId);
+        routeObject('Lead', account.Id);
+        routeObject('Contact', account.Id);
+        return account;
+    }
+
+    /** Pre-filled folder cache so tests don't need folder callouts. */
+    public static void cacheFolders(Id accountId, String objectApiName, Id recordId) {
+        insert new List<Cloud_Folder__c>{
+            new Cloud_Folder__c(
+                Folder_Key__c = accountId + ':' + objectApiName,
+                Record_Id__c = objectApiName,
+                Storage_Account__c = accountId,
+                External_Folder_Id__c = 'OBJ'
+            ),
+            new Cloud_Folder__c(
+                Folder_Key__c = accountId + ':' + recordId,
+                Record_Id__c = recordId,
+                Storage_Account__c = accountId,
+                External_Folder_Id__c = 'REC'
+            )
+        };
     }
 
     /**

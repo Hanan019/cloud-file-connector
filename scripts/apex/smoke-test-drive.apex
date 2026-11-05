@@ -1,8 +1,13 @@
-// Checks the Google Drive Named Credential from Cloud_Connector_Setting__mdt end to end.
-// Expected: "SMOKE 200" followed by the integration Google user and storage quota.
-String namedCredential = CloudConnectorSettings.get().Named_Credential__c;
+// Checks the first storage account's Named Credential end to end (ADR-0011).
+// Expected: "SMOKE <named credential> 200" followed by the Google user and storage quota.
+Cloud_Storage_Account__c account = [
+    SELECT Named_Credential__c
+    FROM Cloud_Storage_Account__c
+    ORDER BY CreatedDate
+    LIMIT 1
+];
 HttpRequest r = new HttpRequest();
-r.setEndpoint('callout:' + namedCredential + '/drive/v3/about?fields=user,storageQuota');
+r.setEndpoint('callout:' + account.Named_Credential__c + '/drive/v3/about?fields=user,storageQuota');
 r.setMethod('GET');
 HttpResponse res = new Http().send(r);
-System.debug('SMOKE ' + namedCredential + ' ' + res.getStatusCode() + ' ' + res.getBody());
+System.debug('SMOKE ' + account.Named_Credential__c + ' ' + res.getStatusCode() + ' ' + res.getBody());

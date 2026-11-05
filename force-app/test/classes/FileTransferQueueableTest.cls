@@ -2,12 +2,9 @@
 private class FileTransferQueueableTest {
     @IsTest
     static void movesFirstFileAndChainsTheRest() {
-        CloudConnectorSettings.setForTest(TestDataFactory.googleDriveSettings());
+        Cloud_Storage_Account__c account = TestDataFactory.configureGoogleDrive(null);
         Lead lead = TestDataFactory.createLead();
-        insert new List<Cloud_Folder__c>{
-            new Cloud_Folder__c(Record_Id__c = 'Lead', Provider__c = 'Google_Drive', External_Folder_Id__c = 'OBJ'),
-            new Cloud_Folder__c(Record_Id__c = lead.Id, Provider__c = 'Google_Drive', External_Folder_Id__c = 'REC')
-        };
+        TestDataFactory.cacheFolders(account.Id, 'Lead', lead.Id);
         Blob body = Blob.valueOf('first');
         ContentVersion first = TestDataFactory.createFile(lead.Id, 'First', 'txt', body);
         ContentVersion second = TestDataFactory.createFile(lead.Id, 'Second', 'txt', Blob.valueOf('second'));

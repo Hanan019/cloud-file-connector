@@ -1,0 +1,236 @@
+@IsTest
+private class StorageAccountServiceTest {
+    private static FakeCredentialGateway setUp() {
+        CloudConnectorSettings.setForTest(TestDataFactory.googleDriveSettings());
+        FakeCredentialGateway fake = new FakeCredentialGateway();
+        CredentialService.gateway = fake;
+        return fake;
+    }
+
+    private static User admin(String alias) {
+        return TestDataFactory.createUser(alias, 'Cloud_File_Connector_Admin');
+    }
+
+    @IsTest
+    static void listShowsStatusProviderAndObjectCount() {
+        setUp();
+        Cloud_Storage_Account__c account = TestDataFactory.createAccount('ROOT1');
+        TestDataFactory.routeObject('Lead', account.Id);
+
+        List<StorageAccountService.AccountData> accounts = StorageAccountService.listAccounts();
+
+        Assert.areEqual(1, accounts.size());
+        StorageAccountService.AccountData data = accounts[0];
+        Assert.areEqual(account.Id, data.id);
+        Assert.areEqual('Test Drive', data.name);
+        Assert.areEqual('Google Drive', data.providerLabel);
+        Assert.areEqual('ROOT1', data.rootFolderId);
+        Assert.isTrue(data.connected);
+        Assert.isTrue(data.canConnect);
+        Assert.areEqual('Configured', data.status);
+        Assert.areEqual(1, data.objectCount);
+    }
+
+    @IsTest
+    static void addAccountCreatesCredentialsThenRegistersTheRecord() {
+        FakeCredentialGateway fake = setUp();
+
+        Id accountId;
+        StorageAccountService.CredentialSetup setup;
+        System.runAs(admin('cfcacct1')) {
+            setup = StorageAccountService.prepareAccount(' Sales Drive ', 'Google_Drive', ' ROOT2 ');
+            accountId = StorageAccountService.registerAccount(
+                ' Sales Drive ',
+                'Google_Drive',
+                ' ROOT2 ',
+                setup.namedCredential
+            );
+        }
+
+        Assert.areEqual('CFC_Storage_1', setup.namedCredential, 'First free app credential name');
+        Assert.areEqual('CFC_Storage_1_EC', setup.externalCredential);
+        Assert.isTrue(fake.calls.contains('createNamed:CFC_Storage_1'));
+        Assert.areEqual(TestDataFactory.TEST_AUTH_PROVIDER, fake.lastExternalInput.parameters[1].parameterValue);
+        Cloud_Storage_Account__c saved = [
+            SELECT Name, Provider__c, Root_Folder_Id__c, Named_Credential__c, External_Credential__c, Managed_By_App__c
+            FROM Cloud_Storage_Account__c
+            WHERE Id = :accountId
+        ];
+        Assert.areEqual('Sales Drive', saved.Name);
+        Assert.areEqual('ROOT2', saved.Root_Folder_Id__c);
+        Assert.areEqual('CFC_Storage_1_EC', saved.External_Credential__c);
+        Assert.isTrue(saved.Managed_By_App__c);
+    }
+
+    @IsTest
+    static void addAccountValidatesInputAndLimit() {
+        setUp();
+        Cloud_Connector_Setting__mdt setting = CloudConnectorSettings.get();
+        setting.Auth_Provider__c = null;
+        for (Integer i = 0; i < StorageAccountService.MAX_ACCOUNTS; i++) {
+            insert new Cloud_Storage_Account__c(
+                Name = 'A' + i,
+                Provider__c = 'Google_Drive',
+                Named_Credential__c = 'Existing_' + i,
+                External_Credential__c = 'Existing_' + i + '_EC',
+                Principal_Name__c = 'IntegrationUser'
+            );
+        }
+
+        System.runAs(admin('cfcacct2')) {
+            try {
+                StorageAccountService.prepareAccount(' ', 'SharePoint', 'has space');
+                Assert.fail('Expected AccountException');
+            } catch (StorageAccountService.AccountException e) {
+                String message = e.getMessage();
+                Assert.isTrue(message.contains(System.Label.CFC_Error_Account_Name), message);
+                Assert.isTrue(message.contains(System.Label.CFC_Error_Provider), message);
+                Assert.isTrue(message.contains(System.Label.CFC_Error_Root_Folder), message);
+                Assert.isTrue(message.contains(System.Label.CFC_Error_Auth_Provider), message);
+                Assert.isTrue(message.contains(String.valueOf(StorageAccountService.MAX_ACCOUNTS)), message);
+            }
+        }
+    }
+
+    @IsTest
+    static void registerRejectsForeignOrDuplicateCredentials() {
+        setUp();
+        TestDataFactory.createAccount(null);
+        System.runAs(admin('cfcacct3')) {
+            for (String credential : new List<String>{ 'Google_Drive', 'CFC_Storage_9', null }) {
+                try {
+                    StorageAccountService.registerAccount('X', 'Google_Drive', null, credential);
+                    Assert.fail('Expected AccountException for ' + credential);
+                } catch (StorageAccountService.AccountException e) {
+                    Assert.areEqual(System.Label.CFC_Error_Account_Required, e.getMessage());
+                }
+            }
+        }
+    }
+
+    @IsTest
+    static void changesNeedThePermission() {
+        setUp();
+        Cloud_Storage_Account__c account = TestDataFactory.createAccount(null);
+        System.runAs(TestDataFactory.createUser('cfcacct4', null)) {
+            try {
+                StorageAccountService.prepareAccount('X', 'Google_Drive', null);
+                Assert.fail('Expected SettingsException');
+            } catch (ConnectorSettingsService.SettingsException e) {
+                Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+            }
+            try {
+                StorageAccountService.disconnect(account.Id);
+                Assert.fail('Expected SettingsException');
+            } catch (ConnectorSettingsService.SettingsException e) {
+                Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+            }
+        }
+    }
+
+    @IsTest
+    static void connectAndDisconnectUseTheAccountPrincipal() {
+        FakeCredentialGateway fake = setUp();
+        Cloud_Storage_Account__c account = TestDataFactory.createAccount(null);
+
+        String url;
+        System.runAs(admin('cfcacct5')) {
+            url = StorageAccountService.connectUrl(account.Id, 'https://return.example');
+            StorageAccountService.disconnect(account.Id);
+        }
+
+        Assert.areEqual(FakeCredentialGateway.AUTH_URL, url);
+        Assert.areEqual(TestDataFactory.TEST_EXTERNAL_CREDENTIAL, fake.lastAuthInput.externalCredential);
+        Assert.isTrue(fake.calls.contains('disconnect:Test_Drive_EC/IntegrationUser'), String.valueOf(fake.calls));
+    }
+
+    @IsTest
+    static void removeIsBlockedWhileObjectsUseTheAccount() {
+        setUp();
+        Cloud_Storage_Account__c account = TestDataFactory.createAccount(null);
+        TestDataFactory.routeObject('Lead', account.Id);
+
+        System.runAs(admin('cfcacct6')) {
+            try {
+                StorageAccountService.removeAccount(account.Id);
+                Assert.fail('Expected AccountException');
+            } catch (StorageAccountService.AccountException e) {
+                Assert.areEqual(System.Label.CFC_Error_Account_In_Use, e.getMessage());
+            }
+        }
+        Assert.areEqual(1, [SELECT COUNT() FROM Cloud_Storage_Account__c]);
+    }
+
+    @IsTest
+    static void removeDeletesRecordThenAppCredentials() {
+        FakeCredentialGateway fake = setUp();
+        fake.existing.add('CFC_Storage_1');
+        Cloud_Storage_Account__c account = new Cloud_Storage_Account__c(
+            Name = 'Sales',
+            Provider__c = 'Google_Drive',
+            Named_Credential__c = 'CFC_Storage_1',
+            External_Credential__c = 'CFC_Storage_1_EC',
+            Principal_Name__c = 'IntegrationUser',
+            Managed_By_App__c = true
+        );
+        insert account;
+
+        String cleanup;
+        System.runAs(admin('cfcacct7')) {
+            cleanup = StorageAccountService.removeAccount(account.Id);
+            StorageAccountService.deleteAccountCredentials(cleanup);
+        }
+
+        Assert.areEqual('CFC_Storage_1', cleanup);
+        Assert.areEqual(0, [SELECT COUNT() FROM Cloud_Storage_Account__c]);
+        Assert.isTrue(fake.calls.contains('deleteNamed:CFC_Storage_1'));
+        Assert.isTrue(fake.calls.contains('deleteExternal:CFC_Storage_1_EC'));
+    }
+
+    @IsTest
+    static void removeKeepsCredentialsTheAppDidNotCreate() {
+        setUp();
+        Cloud_Storage_Account__c account = TestDataFactory.createAccount(null);
+        account.Managed_By_App__c = false;
+        update account;
+
+        System.runAs(admin('cfcacct8')) {
+            Assert.isNull(StorageAccountService.removeAccount(account.Id));
+            try {
+                StorageAccountService.deleteAccountCredentials(TestDataFactory.TEST_NAMED_CREDENTIAL);
+                Assert.fail('Expected AccountException: not an app credential');
+            } catch (StorageAccountService.AccountException e) {
+                Assert.areEqual(System.Label.CFC_Error_Account_Required, e.getMessage());
+            }
+        }
+    }
+
+    @IsTest
+    static void testAccountSavesTheSignedInEmail() {
+        setUp();
+        Cloud_Storage_Account__c account = TestDataFactory.createAccount(null);
+        Test.setMock(
+            HttpCalloutMock.class,
+            new GoogleDriveCalloutMock()
+                .add(200, '{"user":{"emailAddress":"ada@example.com"},"storageQuota":{"usage":"5","limit":"10"}}')
+        );
+
+        Test.startTest();
+        StorageAccount result = StorageAccountService.testAccount(account.Id);
+        Test.stopTest();
+
+        Assert.areEqual('ada@example.com', result.email);
+        Assert.areEqual('ada@example.com', [SELECT Email__c FROM Cloud_Storage_Account__c].Email__c);
+    }
+
+    @IsTest
+    static void unknownAccountIsRejected() {
+        setUp();
+        try {
+            StorageAccountService.find(FakeCredentialGateway.PRINCIPAL_ID);
+            Assert.fail('Expected AccountException');
+        } catch (StorageAccountService.AccountException e) {
+            Assert.areEqual(System.Label.CFC_Error_Account_Required, e.getMessage());
+        }
+    }
+}

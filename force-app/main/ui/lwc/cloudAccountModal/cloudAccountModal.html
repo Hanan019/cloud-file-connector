@@ -1,0 +1,43 @@
+<template>
+    <lightning-modal-header label={labels.title}></lightning-modal-header>
+    <lightning-modal-body>
+        <lightning-input
+            data-validate
+            class="name-input"
+            label={labels.accountName}
+            value={name}
+            required
+            max-length="80"
+            onchange={handleName}
+        ></lightning-input>
+        <lightning-combobox
+            data-validate
+            class="provider-input slds-m-top_small"
+            label={labels.provider}
+            options={providers}
+            value={provider}
+            required
+            onchange={handleProvider}
+        ></lightning-combobox>
+        <lightning-input
+            data-validate
+            class="root-input slds-m-top_small"
+            label={labels.rootFolder}
+            field-level-help={labels.helpRootFolder}
+            value={rootFolderId}
+            max-length="255"
+            pattern="\S*"
+            onchange={handleRootFolder}
+        ></lightning-input>
+        <p class="slds-text-color_weak slds-m-top_medium">{labels.accessHelp}</p>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="cancel-button" label={labels.cancel} onclick={handleCancel}></lightning-button>
+        <lightning-button
+            class="save-button slds-m-left_x-small"
+            variant="brand"
+            label={labels.save}
+            onclick={handleSave}
+        ></lightning-button>
+    </lightning-modal-footer>
+</template>

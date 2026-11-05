@@ -1,18 +1,17 @@
 # Google Drive setup (per org)
 
-One-time setup an admin does in each org. Takes about 20 minutes.
+One-time setup an admin does in each org. Takes about 15 minutes. Only the Auth Provider is created in Setup;
+accounts and objects are managed in the Cloud Connector app.
 
 This app uses **only its own assets** (ADR-0007). Don't reuse a Google OAuth client, Auth Provider,
 External Credential or Named Credential from another integration, and don't let other apps use these.
-Reference copies (without secrets) are in `unpackaged/google-drive-auth/`.
 
-| Asset                         | Name                                            |
-| ----------------------------- | ----------------------------------------------- |
-| Google Cloud project / client | dedicated to Cloud File Connector               |
-| Auth Provider                 | `Google_Drive_Auth`                             |
-| External Credential           | `Google_Drive_EC` (principal `IntegrationUser`) |
-| Named Credential              | `Google_Drive`                                  |
-| Permission set                | `Cloud_Connector_Admin`                         |
+| Asset                         | Name                                                                                      |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| Google Cloud project / client | dedicated to Cloud File Connector                                                         |
+| Auth Provider                 | `Google_Drive_Auth`                                                                       |
+| Storage accounts (up to 3)    | created in the app: `CFC_Storage_<n>` credentials                                         |
+| Permission sets               | `Cloud_File_Connector_Admin`, `Cloud_File_Connector_User`, Cloud Connector Storage Access |
 
 ## 1. Google Cloud (dedicated project and client)
 
@@ -41,61 +40,55 @@ Setup → Auth. Providers → New → **Open ID Connect**
 
 Save, then copy the **Callback URL** into the Google OAuth client's **Authorized redirect URIs**.
 
-## 3. External Credential, Named Credential, permission set
-
-These have no secrets, so deploy the reference copies (the Auth Provider from step 2 must exist first):
-
-```bash
-sf project deploy start --target-org <alias> \
-  --source-dir unpackaged/google-drive-auth/externalCredentials \
-  --source-dir unpackaged/google-drive-auth/namedCredentials \
-  --source-dir unpackaged/google-drive-auth/permissionsets
-```
-
-Or create them in Setup → Named Credentials:
-
-- **External Credential** `Google_Drive_EC`: OAuth 2.0, Browser Flow, Auth Provider `Google_Drive_Auth`,
-  Scope `openid https://www.googleapis.com/auth/drive.file` (must include `openid`).
-  Principal `IntegrationUser`, Named Principal, same Scope.
-- **Named Credential** `Google_Drive`: URL `https://www.googleapis.com`, External Credential
-  `Google_Drive_EC`, Generate Authorization Header checked.
-- **Permission set** `Cloud_Connector_Admin` with External Credential Principal Access to
-  `Google_Drive_EC - IntegrationUser`.
-
-## 4. Permissions and authenticate
-
-1. Assign `Cloud_Connector_Admin` and `Cloud_File_Connector_Admin` to the admin. Assign
-   `Cloud_Connector_Admin` to **every user who uploads files** to enabled objects: the transfer job runs
-   as the uploading user.
-2. App Launcher → **Cloud Connector** → **Settings** → Storage accounts → `IntegrationUser` → **Connect**
-   → sign in with the integration Google account that will own the files. You come back to the Settings tab.
-   (Same as Setup → Named Credentials → External Credential `Google_Drive_EC` → Principals → **Authenticate**.)
-3. Status should show **Connected**. Click **Test connection**: it shows the Google account and storage used.
-
-The Auth Provider (step 2) must still be created in Setup: its client secret can't be entered in the app.
-
-## 5. Settings
+## 3. Settings: which Auth Provider to use
 
 App Launcher → **Cloud Connector** → **Settings** (needs `Cloud_File_Connector_Admin`; others see it read-only).
-Save takes a few seconds; the tab shows "Saved" when the new values are live (ADR-0009). Setup → Custom
-Metadata Types → Cloud Connector Setting → `Default` still works.
+Set **Sign-in Auth Provider** to the API name from step 2 (`Google_Drive_Auth`) and **Save**. Save takes a few
+seconds; the tab shows "Saved" when the new values are live (ADR-0009).
 
 In an org that installed the managed package (before security review), first turn on Setup → Apex Settings →
 **Deploy Metadata from Non-Certified Package Versions via Apex**, or Save shows a warning.
 
-| Field                 | Recommended                                  |
-| --------------------- | -------------------------------------------- |
-| `Named_Credential__c` | `Google_Drive`                               |
-| `Delay_Minutes__c`    | `0` (move right away, ADR-0008)              |
-| `Share_With_Link__c`  | on, so users can open the preview (ADR-0008) |
-| `Enabled_Objects__c`  | `Lead,Contact`                               |
-| `Active__c`           | on when you're ready for files to move       |
+| Setting                   | Recommended                                  |
+| ------------------------- | -------------------------------------------- |
+| Move files automatically  | on when you're ready for files to move       |
+| Delay before moving       | `0` (move right away, ADR-0008)              |
+| Share with view-only link | on, so users can open the preview (ADR-0008) |
+| Sign-in Auth Provider     | `Google_Drive_Auth`                          |
+
+## 4. Storage accounts (up to 3, ADR-0011)
+
+1. **Storage accounts** card → **Add account** → name (e.g. "Sales Drive"), provider Google Drive, optional root
+   folder id → **Save**. The app creates the account's External + Named Credential (`CFC_Storage_<n>`) and gives
+   its sign-in to the permission set **Cloud Connector Storage Access**, assigned to you.
+2. Row menu → **Connect** → sign in with the Google account that will own the files → you come back to the
+   Settings tab. Status shows **Connected**.
+3. Row menu → **Test connection** shows the Google account and storage used.
+4. **Disconnect** signs the account out (files stay in Drive; Connect signs in again). **Remove** deletes the
+   account and its credentials; it is blocked while objects use the account.
+
+Assign **Cloud Connector Storage Access** to **every user who attaches files** to configured objects: the
+transfer job runs as the uploading user and needs access to the account's sign-in.
+
+## 5. Objects
+
+**Objects** card → **Add object** → search and pick any object that supports files (Lead, Contact, Account, custom
+objects …) → choose the storage account → Active → **Save**. Files attached to that object now move to that
+account under `<root>/<Object>/<Record name> - <Id>`. Edit to switch account or pause one object; Remove to stop.
+
+Users need `Cloud_File_Connector_User` to see the **Cloud Files** card on record pages.
 
 ## 6. Verify
 
-1. Settings tab → **Test connection** → "Connected as <integration account>".
-2. `npm run smoke` → expect `SMOKE Google_Drive 200` with the integration Google user.
-3. `npm run smoke:upload` → expect `UPLOAD OK verified=true` and a link that opens in a private window.
+1. Storage accounts → **Test connection** → "Connected as <Google account>".
+2. Attach a file to a record of a configured object → within seconds it shows as moved in the Cloud Files card.
+3. `npm run smoke` → expect `SMOKE <named credential> 200` for the first account.
+
+## Dev org created before ADR-0011
+
+Run `scripts/apex/migrate-to-accounts.apex` once: it registers the existing `Google_Drive` credential as an
+account, routes Lead and Contact to it and fills the new folder keys. The old credential stays covered by the
+`Cloud_Connector_Admin` permission set in `unpackaged/google-drive-auth/`.
 
 ## Troubleshooting
 
@@ -106,7 +99,7 @@ In an org that installed the managed package (before security review), first tur
 | `redirect_uri_mismatch`                       | Callback URL from step 2 not added to the Google client                                                                                                   |
 | 401 on callouts                               | Principal not authenticated or refresh token missing — revoke the app at myaccount.google.com → Security → Third-party connections and authenticate again |
 | 403 `accessNotConfigured`                     | Drive API not enabled in the new Google project                                                                                                           |
-| "no principal access"                         | Running user lacks `Cloud_Connector_Admin`                                                                                                                |
+| "no principal access"                         | Uploading user lacks **Cloud Connector Storage Access**                                                                                                   |
 | Settings tab: "Still saving…" warning         | Check Setup → Deployment Status. In package installs, enable the Apex Settings option in step 5                                                           |
 | Settings tab is read-only / Connect disabled  | User lacks `Cloud_File_Connector_Admin` (custom permission `Cloud_Connector_Manage_Settings`)                                                             |
 | Transfers fail with "sharing the link failed" | The Google Workspace admin blocks sharing outside the domain. Allow it for this account, or turn `Share_With_Link__c` off                                 |

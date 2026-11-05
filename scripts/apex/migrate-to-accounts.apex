@@ -57,6 +57,12 @@ for (Cloud_File__c file : files) {
 update files;
 
 System.debug(
-    'MIGRATED account=' + account.Id + ' objects=' + settings.size() + ' folders=' + folders.size() + ' files=' +
-    files.size()
+    'MIGRATED account=' +
+        account.Id +
+        ' objects=' +
+        settings.size() +
+        ' folders=' +
+        folders.size() +
+        ' files=' +
+        files.size()
 );

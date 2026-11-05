@@ -10,20 +10,18 @@
 public with sharing class StorageAccessPermission {
     public static final String PERMISSION_SET_NAME = 'Cloud_Connector_Storage_Access';
 
+    @TestVisible
+    private static String permissionSetName = PERMISSION_SET_NAME;
+    @TestVisible
+    private static String permissionSetLabel = 'Cloud Connector Storage Access';
+
     public static void grant(Set<Id> principalIds, Id assigneeId) {
         Id permissionSetId = ensurePermissionSet();
 
-        Set<Id> alreadyGranted = new Set<Id>();
-        for (SetupEntityAccess access : [
-            SELECT SetupEntityId
-            FROM SetupEntityAccess
-            WHERE ParentId = :permissionSetId AND SetupEntityId IN :principalIds
-        ]) {
-            alreadyGranted.add(access.SetupEntityId);
-        }
+        // Duplicate grants fail on their own and are only logged (partial insert).
         List<SetupEntityAccess> grants = new List<SetupEntityAccess>();
         for (Id principalId : principalIds) {
-            if (principalId != null && !alreadyGranted.contains(principalId)) {
+            if (principalId != null) {
                 grants.add(new SetupEntityAccess(ParentId = permissionSetId, SetupEntityId = principalId));
             }
         }
@@ -49,13 +47,13 @@ public with sharing class StorageAccessPermission {
     }
 
     private static Id ensurePermissionSet() {
-        List<PermissionSet> existing = [SELECT Id FROM PermissionSet WHERE Name = :PERMISSION_SET_NAME LIMIT 1];
+        List<PermissionSet> existing = [SELECT Id FROM PermissionSet WHERE Name = :permissionSetName LIMIT 1];
         if (!existing.isEmpty()) {
             return existing[0].Id;
         }
         PermissionSet permissionSet = new PermissionSet(
-            Name = PERMISSION_SET_NAME,
-            Label = 'Cloud Connector Storage Access',
+            Name = permissionSetName,
+            Label = permissionSetLabel,
             Description = 'Created by the Cloud Connector app. Lets users who upload files use the connected storage accounts. Assign to everyone who attaches files to configured objects.'
         );
         insert permissionSet;

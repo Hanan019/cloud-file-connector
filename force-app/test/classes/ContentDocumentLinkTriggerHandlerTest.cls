@@ -2,10 +2,11 @@
 private class ContentDocumentLinkTriggerHandlerTest {
     private static final Blob BODY = Blob.valueOf('signed contract');
 
+    /** Active settings and one account that receives Lead and Contact files. */
     private static Cloud_Connector_Setting__mdt activeSettings() {
-        Cloud_Connector_Setting__mdt setting = TestDataFactory.googleDriveSettings();
+        TestDataFactory.configureGoogleDrive(null);
+        Cloud_Connector_Setting__mdt setting = CloudConnectorSettings.get();
         setting.Active__c = true;
-        CloudConnectorSettings.setForTest(setting);
         return setting;
     }
 
@@ -78,9 +79,9 @@ private class ContentDocumentLinkTriggerHandlerTest {
         ContentDocumentLinkTriggerHandler.afterInsert(links);
 
         Assert.areEqual(
-            3,
+            4,
             Limits.getQueries() - queriesBefore,
-            'Notes, duplicates, file names: fixed for any batch size'
+            'Routing, notes, duplicates, file names: fixed for any batch size'
         );
         Assert.areEqual(1, Limits.getDmlStatements() - dmlBefore, 'One insert for all rows');
         Assert.areEqual(200, [SELECT COUNT() FROM Cloud_File__c WHERE Contact__c = :contact.Id]);
@@ -100,8 +101,9 @@ private class ContentDocumentLinkTriggerHandlerTest {
 
     @IsTest
     static void ignoresObjectsNotEnabled() {
-        Cloud_Connector_Setting__mdt setting = activeSettings();
-        setting.Enabled_Objects__c = 'Lead';
+        activeSettings();
+        delete [SELECT Id FROM Cloud_Object_Setting__c WHERE Object_API_Name__c = 'Contact'];
+        StorageRouting.reset();
         Contact contact = TestDataFactory.createContact();
 
         ContentVersion version = TestDataFactory.createFile(contact.Id, 'Id card', 'png', BODY);

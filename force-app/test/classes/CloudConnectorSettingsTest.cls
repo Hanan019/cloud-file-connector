@@ -5,7 +5,7 @@ private class CloudConnectorSettingsTest {
         Cloud_Connector_Setting__mdt first = CloudConnectorSettings.get();
 
         Assert.areEqual('Default', first.DeveloperName);
-        Assert.isNotNull(first.Provider__c);
+        Assert.isNotNull(first.Max_Attempts__c);
         Assert.isTrue(first === CloudConnectorSettings.get(), 'Second call should use the cache');
     }
 

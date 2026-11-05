@@ -3,6 +3,7 @@
         <lightning-card title={labels.title} icon-name="standard:settings">
             <lightning-button-icon
                 slot="actions"
+                class="refresh-button"
                 icon-name="utility:refresh"
                 alternative-text={labels.refresh}
                 title={labels.refresh}
@@ -27,7 +28,7 @@
 
                     <h2 class="slds-text-heading_small slds-m-vertical_small">{labels.sectionMoving}</h2>
                     <lightning-layout multiple-rows>
-                        <lightning-layout-item size="12" padding="around-small">
+                        <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
                             <lightning-input
                                 type="toggle"
                                 name="active"
@@ -39,16 +40,41 @@
                                 message-toggle-inactive=""
                                 onchange={handleToggle}
                             ></lightning-input>
-                        </lightning-layout-item>
-                        <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
-                            <lightning-checkbox-group
-                                name="enabledObjects"
-                                label={labels.fieldObjects}
-                                options={objectOptions}
-                                value={draft.enabledObjects}
+                            <lightning-input
+                                class="slds-m-top_medium"
+                                type="toggle"
+                                name="deleteAfterVerify"
+                                label={labels.fieldDelete}
+                                checked={draft.deleteAfterVerify}
                                 disabled={isReadOnly}
-                                onchange={handleObjects}
-                            ></lightning-checkbox-group>
+                                message-toggle-active=""
+                                message-toggle-inactive=""
+                                onchange={handleToggle}
+                            ></lightning-input>
+                            <lightning-input
+                                class="slds-m-top_medium"
+                                type="toggle"
+                                name="shareWithLink"
+                                label={labels.fieldShare}
+                                field-level-help={labels.helpShare}
+                                checked={draft.shareWithLink}
+                                disabled={isReadOnly}
+                                message-toggle-active=""
+                                message-toggle-inactive=""
+                                onchange={handleToggle}
+                            ></lightning-input>
+                            <lightning-input
+                                data-validate
+                                class="slds-m-top_medium"
+                                name="authProvider"
+                                label={labels.fieldAuthProvider}
+                                field-level-help={labels.helpAuthProvider}
+                                value={draft.authProvider}
+                                max-length="255"
+                                pattern="\S*"
+                                disabled={isReadOnly}
+                                onchange={handleText}
+                            ></lightning-input>
                         </lightning-layout-item>
                         <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
                             <lightning-input
@@ -92,72 +118,6 @@
                                 onchange={handleNumber}
                             ></lightning-input>
                         </lightning-layout-item>
-                        <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
-                            <lightning-input
-                                type="toggle"
-                                name="deleteAfterVerify"
-                                label={labels.fieldDelete}
-                                checked={draft.deleteAfterVerify}
-                                disabled={isReadOnly}
-                                message-toggle-active=""
-                                message-toggle-inactive=""
-                                onchange={handleToggle}
-                            ></lightning-input>
-                        </lightning-layout-item>
-                        <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
-                            <lightning-input
-                                type="toggle"
-                                name="shareWithLink"
-                                label={labels.fieldShare}
-                                field-level-help={labels.helpShare}
-                                checked={draft.shareWithLink}
-                                disabled={isReadOnly}
-                                message-toggle-active=""
-                                message-toggle-inactive=""
-                                onchange={handleToggle}
-                            ></lightning-input>
-                        </lightning-layout-item>
-                    </lightning-layout>
-
-                    <h2 class="slds-text-heading_small slds-m-vertical_small">{labels.sectionStorage}</h2>
-                    <lightning-layout multiple-rows>
-                        <lightning-layout-item size="12" medium-device-size="4" padding="around-small">
-                            <lightning-combobox
-                                data-validate
-                                name="provider"
-                                label={labels.fieldProvider}
-                                options={providerOptions}
-                                value={draft.provider}
-                                required
-                                disabled={isReadOnly}
-                                onchange={handleText}
-                            ></lightning-combobox>
-                        </lightning-layout-item>
-                        <lightning-layout-item size="12" medium-device-size="4" padding="around-small">
-                            <lightning-input
-                                data-validate
-                                name="namedCredential"
-                                label={labels.fieldNamedCredential}
-                                value={draft.namedCredential}
-                                required
-                                max-length="255"
-                                disabled={isReadOnly}
-                                onchange={handleText}
-                            ></lightning-input>
-                        </lightning-layout-item>
-                        <lightning-layout-item size="12" medium-device-size="4" padding="around-small">
-                            <lightning-input
-                                data-validate
-                                name="rootFolderId"
-                                label={labels.fieldRootFolder}
-                                field-level-help={labels.helpRootFolder}
-                                value={draft.rootFolderId}
-                                max-length="255"
-                                pattern="\S*"
-                                disabled={isReadOnly}
-                                onchange={handleText}
-                            ></lightning-input>
-                        </lightning-layout-item>
                     </lightning-layout>
 
                     <div class="slds-m-vertical_small slds-text-align_right">
@@ -179,45 +139,19 @@
             </div>
         </lightning-card>
 
-        <lightning-card title={labels.sectionAccounts} icon-name="standard:connected_apps" class="slds-m-top_small">
-            <lightning-button
-                slot="actions"
-                class="test-button"
-                label={labels.testConnection}
-                icon-name="utility:connected_apps"
-                disabled={testDisabled}
-                onclick={handleTestConnection}
-            ></lightning-button>
-            <div class="slds-p-horizontal_medium">
-                <p class="slds-text-color_weak slds-m-bottom_small">{labels.accountsHelp}</p>
-
-                <template lwc:if={accountResult}>
-                    <p class="account-result slds-text-color_success slds-m-bottom_small" role="status">
-                        {accountResult}
-                    </p>
-                </template>
-                <template lwc:if={accountError}>
-                    <p class="account-error slds-text-color_error slds-m-bottom_small" role="alert">{accountError}</p>
-                </template>
-
-                <template lwc:if={connectionError}>
-                    <p class="connection-error slds-text-color_error" role="alert">{connectionError}</p>
-                </template>
-
-                <template lwc:if={hasAccounts}>
-                    <lightning-datatable
-                        key-field="key"
-                        data={accountRows}
-                        columns={columns}
-                        hide-checkbox-column
-                        onrowaction={handleRowAction}
-                    ></lightning-datatable>
-                </template>
-
-                <template lwc:if={showNoAccounts}>
-                    <p class="no-accounts slds-text-color_weak">{labels.noAccounts}</p>
-                </template>
-            </div>
-        </lightning-card>
+        <template lwc:if={hasSettings}>
+            <c-cloud-storage-accounts
+                class="slds-m-top_small"
+                can-edit={canEdit}
+                max-accounts={maxAccounts}
+                providers={providers}
+                onaccountschange={handleAccountsChange}
+            ></c-cloud-storage-accounts>
+            <c-cloud-object-settings
+                class="slds-m-top_small"
+                can-edit={canEdit}
+                onobjectschange={handleObjectsChange}
+            ></c-cloud-object-settings>
+        </template>
     </div>
 </template>

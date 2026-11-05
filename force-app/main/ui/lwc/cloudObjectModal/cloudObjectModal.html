@@ -1,0 +1,56 @@
+<template>
+    <lightning-modal-header label={title}></lightning-modal-header>
+    <lightning-modal-body>
+        <template lwc:if={isEdit}>
+            <p class="slds-m-bottom_small">
+                <span class="slds-text-title">{labels.object}</span><br />
+                <span class="edit-object">{setting.objectLabel} ({setting.objectApiName})</span>
+            </p>
+        </template>
+        <template lwc:else>
+            <lightning-input
+                class="search-input"
+                type="search"
+                label={labels.search}
+                value={searchTerm}
+                onchange={handleSearch}
+            ></lightning-input>
+            <lightning-combobox
+                data-validate
+                class="object-input slds-m-top_small"
+                label={labels.object}
+                options={objectOptions}
+                value={objectValue}
+                required
+                onchange={handleObject}
+            ></lightning-combobox>
+        </template>
+        <lightning-combobox
+            data-validate
+            class="account-input slds-m-top_small"
+            label={labels.account}
+            options={accounts}
+            value={accountValue}
+            required
+            onchange={handleAccount}
+        ></lightning-combobox>
+        <lightning-input
+            class="active-input slds-m-top_medium"
+            type="toggle"
+            label={labels.active}
+            checked={active}
+            message-toggle-active=""
+            message-toggle-inactive=""
+            onchange={handleActive}
+        ></lightning-input>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button class="cancel-button" label={labels.cancel} onclick={handleCancel}></lightning-button>
+        <lightning-button
+            class="save-button slds-m-left_x-small"
+            variant="brand"
+            label={labels.save}
+            onclick={handleSave}
+        ></lightning-button>
+    </lightning-modal-footer>
+</template>

@@ -1,0 +1,38 @@
+<template>
+    <lightning-card title={labels.title} icon-name="standard:entity">
+        <lightning-button
+            slot="actions"
+            class="add-button"
+            label={labels.add}
+            icon-name="utility:add"
+            disabled={addDisabled}
+            onclick={handleAdd}
+        ></lightning-button>
+        <div class="slds-p-horizontal_medium slds-is-relative">
+            <p class="slds-text-color_weak slds-m-bottom_small">{labels.help}</p>
+
+            <template lwc:if={isLoading}>
+                <lightning-spinner size="small" alternative-text={labels.loading}></lightning-spinner>
+            </template>
+            <template lwc:if={error}>
+                <p class="load-error slds-text-color_error" role="alert">{error}</p>
+            </template>
+
+            <template lwc:if={hasSettings}>
+                <lightning-datatable
+                    key-field="id"
+                    data={settings}
+                    columns={columns}
+                    hide-checkbox-column
+                    onrowaction={handleRowAction}
+                ></lightning-datatable>
+            </template>
+            <template lwc:if={showEmpty}>
+                <p class="no-objects slds-text-color_weak">{labels.noObjects}</p>
+            </template>
+            <template lwc:if={showNeedAccount}>
+                <p class="need-account slds-text-color_weak">{labels.needAccount}</p>
+            </template>
+        </div>
+    </lightning-card>
+</template>

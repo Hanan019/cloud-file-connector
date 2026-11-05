@@ -1,0 +1,41 @@
+<template>
+    <lightning-card title={labels.title} icon-name="standard:connected_apps">
+        <div slot="actions" class="slds-grid slds-grid_vertical-align-center">
+            <span class="limit-text slds-text-color_weak slds-m-right_small">{limitText}</span>
+            <lightning-button
+                class="add-button"
+                label={labels.add}
+                icon-name="utility:add"
+                disabled={addDisabled}
+                onclick={handleAdd}
+            ></lightning-button>
+        </div>
+        <div class="slds-p-horizontal_medium slds-is-relative">
+            <p class="slds-text-color_weak">{labels.help}</p>
+            <p class="slds-text-color_weak slds-m-bottom_small">{labels.accessHelp}</p>
+
+            <template lwc:if={isLoading}>
+                <lightning-spinner size="small" alternative-text={labels.loading}></lightning-spinner>
+            </template>
+            <template lwc:if={error}>
+                <p class="load-error slds-text-color_error" role="alert">{error}</p>
+            </template>
+            <template lwc:if={testResult}>
+                <p class="test-result slds-text-color_success slds-m-bottom_small" role="status">{testResult}</p>
+            </template>
+
+            <template lwc:if={hasAccounts}>
+                <lightning-datatable
+                    key-field="id"
+                    data={accounts}
+                    columns={columns}
+                    hide-checkbox-column
+                    onrowaction={handleRowAction}
+                ></lightning-datatable>
+            </template>
+            <template lwc:if={showEmpty}>
+                <p class="no-accounts slds-text-color_weak">{labels.noAccounts}</p>
+            </template>
+        </div>
+    </lightning-card>
+</template>

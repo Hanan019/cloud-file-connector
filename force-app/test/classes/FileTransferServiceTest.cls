@@ -2,11 +2,12 @@
 private class FileTransferServiceTest {
     private static final Blob BODY = Blob.valueOf('%PDF-1.4 quote for Ada');
 
+    private static Cloud_Storage_Account__c account;
+
+    /** Settings + a Google Drive account (root ROOT1) that receives Lead and Contact files. */
     private static Cloud_Connector_Setting__mdt useSettings() {
-        Cloud_Connector_Setting__mdt setting = TestDataFactory.googleDriveSettings();
-        setting.Root_Folder_Id__c = 'ROOT1';
-        CloudConnectorSettings.setForTest(setting);
-        return setting;
+        account = TestDataFactory.configureGoogleDrive('ROOT1');
+        return CloudConnectorSettings.get();
     }
 
     private static Cloud_File__c pendingFor(ContentVersion version, Id parentId) {
@@ -105,10 +106,7 @@ private class FileTransferServiceTest {
     static void usesCachedFoldersWithoutSearching() {
         useSettings();
         Lead lead = TestDataFactory.createLead();
-        insert new List<Cloud_Folder__c>{
-            new Cloud_Folder__c(Record_Id__c = 'Lead', Provider__c = 'Google_Drive', External_Folder_Id__c = 'OBJ'),
-            new Cloud_Folder__c(Record_Id__c = lead.Id, Provider__c = 'Google_Drive', External_Folder_Id__c = 'REC')
-        };
+        TestDataFactory.cacheFolders(account.Id, 'Lead', lead.Id);
         ContentVersion version = TestDataFactory.createFile(lead.Id, 'Quote', 'pdf', BODY);
         Cloud_File__c pending = pendingFor(version, lead.Id);
         GoogleDriveCalloutMock m = new GoogleDriveCalloutMock()
@@ -128,10 +126,7 @@ private class FileTransferServiceTest {
 
     private static Lead leadWithCachedFolders() {
         Lead lead = TestDataFactory.createLead();
-        insert new List<Cloud_Folder__c>{
-            new Cloud_Folder__c(Record_Id__c = 'Lead', Provider__c = 'Google_Drive', External_Folder_Id__c = 'OBJ'),
-            new Cloud_Folder__c(Record_Id__c = lead.Id, Provider__c = 'Google_Drive', External_Folder_Id__c = 'REC')
-        };
+        TestDataFactory.cacheFolders(account.Id, 'Lead', lead.Id);
         return lead;
     }
 
@@ -190,10 +185,7 @@ private class FileTransferServiceTest {
         Cloud_Connector_Setting__mdt setting = useSettings();
         setting.Delete_After_Verify__c = false;
         Contact contact = TestDataFactory.createContact();
-        insert new List<Cloud_Folder__c>{
-            new Cloud_Folder__c(Record_Id__c = 'Contact', Provider__c = 'Google_Drive', External_Folder_Id__c = 'OBJ'),
-            new Cloud_Folder__c(Record_Id__c = contact.Id, Provider__c = 'Google_Drive', External_Folder_Id__c = 'REC')
-        };
+        TestDataFactory.cacheFolders(account.Id, 'Contact', contact.Id);
         ContentVersion version = TestDataFactory.createFile(contact.Id, 'Notes.txt', 'txt', BODY);
         Cloud_File__c pending = pendingFor(version, contact.Id);
         GoogleDriveCalloutMock m = new GoogleDriveCalloutMock()
@@ -218,10 +210,7 @@ private class FileTransferServiceTest {
     static void checksumMismatchRemovesUploadAndKeepsFile() {
         useSettings();
         Lead lead = TestDataFactory.createLead();
-        insert new List<Cloud_Folder__c>{
-            new Cloud_Folder__c(Record_Id__c = 'Lead', Provider__c = 'Google_Drive', External_Folder_Id__c = 'OBJ'),
-            new Cloud_Folder__c(Record_Id__c = lead.Id, Provider__c = 'Google_Drive', External_Folder_Id__c = 'REC')
-        };
+        TestDataFactory.cacheFolders(account.Id, 'Lead', lead.Id);
         ContentVersion version = TestDataFactory.createFile(lead.Id, 'Quote', 'pdf', BODY);
         Cloud_File__c pending = pendingFor(version, lead.Id);
         GoogleDriveCalloutMock m = new GoogleDriveCalloutMock()
@@ -246,10 +235,7 @@ private class FileTransferServiceTest {
     static void checksumMismatchStillFailsWhenCleanupFails() {
         useSettings();
         Lead lead = TestDataFactory.createLead();
-        insert new List<Cloud_Folder__c>{
-            new Cloud_Folder__c(Record_Id__c = 'Lead', Provider__c = 'Google_Drive', External_Folder_Id__c = 'OBJ'),
-            new Cloud_Folder__c(Record_Id__c = lead.Id, Provider__c = 'Google_Drive', External_Folder_Id__c = 'REC')
-        };
+        TestDataFactory.cacheFolders(account.Id, 'Lead', lead.Id);
         ContentVersion version = TestDataFactory.createFile(lead.Id, 'Quote', 'pdf', BODY);
         Cloud_File__c pending = pendingFor(version, lead.Id);
         Test.setMock(
@@ -332,7 +318,8 @@ private class FileTransferServiceTest {
     @IsTest
     static void skipsObjectsNotEnabled() {
         Cloud_Connector_Setting__mdt setting = useSettings();
-        setting.Enabled_Objects__c = ' Contact ,';
+        delete [SELECT Id FROM Cloud_Object_Setting__c WHERE Object_API_Name__c = 'Lead'];
+        StorageRouting.reset();
         Lead lead = TestDataFactory.createLead();
         ContentVersion version = TestDataFactory.createFile(lead.Id, 'Quote', 'pdf', BODY);
         Cloud_File__c pending = pendingFor(version, lead.Id);
@@ -341,7 +328,7 @@ private class FileTransferServiceTest {
 
         Cloud_File__c result = reload(pending.Id);
         Assert.areEqual(FileTransferService.STATUS_SKIPPED, result.Status__c);
-        Assert.isTrue(result.Error_Message__c.contains('Enabled_Objects__c'));
+        Assert.isTrue(result.Error_Message__c.contains('no active storage account'), result.Error_Message__c);
     }
 
     @IsTest
@@ -380,7 +367,10 @@ private class FileTransferServiceTest {
 
     @IsTest
     static void unsupportedProviderMarksFailed() {
-        CloudConnectorSettings.setForTest(TestDataFactory.settings('SharePoint', 'X'));
+        useSettings();
+        account.Provider__c = 'SharePoint';
+        update account;
+        StorageRouting.reset();
         Lead lead = TestDataFactory.createLead();
         ContentVersion version = TestDataFactory.createFile(lead.Id, 'Quote', 'pdf', BODY);
         Cloud_File__c pending = pendingFor(version, lead.Id);

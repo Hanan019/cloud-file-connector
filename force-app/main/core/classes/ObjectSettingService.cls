@@ -80,14 +80,20 @@ public with sharing class ObjectSettingService {
         for (SObjectType type : ContentDocumentLink.LinkedEntityId.getDescribe().getReferenceTo()) {
             DescribeSObjectResult describe = type.getDescribe(SObjectDescribeOptions.DEFERRED);
             String name = describe.getName().toLowerCase();
+            // Business records only: system, log and history objects are read-only or not in Recent Items.
             if (
                 describe.isQueryable() &&
                 describe.isAccessible() &&
+                describe.isCreateable() &&
+                describe.isUpdateable() &&
+                describe.isDeletable() &&
+                (describe.isMruEnabled() || describe.isCustom()) &&
+                !describe.isDeprecatedAndHidden() &&
                 !describe.isCustomSetting() &&
                 !EXCLUDED.contains(name) &&
                 !ownObjects.contains(name)
             ) {
-                options.add(new ObjectOption(describe.getLabel(), describe.getName()));
+                options.add(new ObjectOption(describe.getLabel().trim(), describe.getName()));
             }
         }
         options.sort();

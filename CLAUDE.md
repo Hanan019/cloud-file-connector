@@ -23,7 +23,8 @@ record with a link and preview. Goal: cut Salesforce file storage. It will ship 
 
 ## Package-ready rules (non-negotiable)
 
-1. **No hard-coded IDs, URLs, org names or namespaces.** Read config from `Cloud_Connector_Setting__mdt`.
+1. **No hard-coded IDs, URLs, org names or namespaces.** Global switches come from `Cloud_Connector_Setting__mdt`;
+   storage accounts and per-object routing from `Cloud_Storage_Account__c` / `Cloud_Object_Setting__c` (ADR-0011).
    Callouts use `callout:<Named Credential>` with the name from config.
 2. **Avoid `global`.** Use `public`. `global` is permanent once a managed version is released.
    Only `global` when a subscriber must call it, and record why in an ADR.
@@ -42,7 +43,7 @@ record with a link and preview. Goal: cut Salesforce file storage. It will ship 
     as reference copies without secrets; each org sets them up in Setup (`docs/SETUP_GOOGLE_DRIVE.md`).
 11. **Dedicated assets only.** Never reuse an OAuth client, Auth Provider, External/Named Credential or
     permission set from another integration (e.g.
-    `DocumentAI_Callout`, `GoogleWorkspaceAuthProvider`). Use only this app's own `Google_Drive*` assets (ADR-0007).
+    `DocumentAI_Callout`, `GoogleWorkspaceAuthProvider`). Use only this app's own assets: credentials it creates per storage account (`CFC_Storage_<n>`, ADR-0011) and, in the dev org, `Google_Drive*` (ADR-0007).
 
 ## Folder map
 

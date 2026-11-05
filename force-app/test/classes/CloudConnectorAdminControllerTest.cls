@@ -1,29 +1,29 @@
 @IsTest
 private class CloudConnectorAdminControllerTest {
-    private static FakeSettingsDeployer setUp() {
+    private static FakeCredentialGateway fake;
+    private static FakeSettingsDeployer deployer;
+
+    private static void setUp() {
         CloudConnectorSettings.setForTest(TestDataFactory.googleDriveSettings());
-        CredentialService.gateway = new FakeCredentialGateway();
-        FakeSettingsDeployer deployer = new FakeSettingsDeployer();
+        fake = new FakeCredentialGateway();
+        CredentialService.gateway = fake;
+        deployer = new FakeSettingsDeployer();
         ConnectorSettingsService.deployer = deployer;
-        return deployer;
+    }
+
+    private static User admin(String alias) {
+        return TestDataFactory.createUser(alias, 'Cloud_File_Connector_Admin');
     }
 
     @IsTest
-    static void getSettingsReturnsCurrentValues() {
+    static void settingsRoundTrip() {
         setUp();
         ConnectorSettingsService.SettingsData data = CloudConnectorAdminController.getSettings();
-        Assert.areEqual(TestDataFactory.TEST_NAMED_CREDENTIAL, data.namedCredential);
-    }
-
-    @IsTest
-    static void saveSettingsAcceptsJsonFromTheTab() {
-        FakeSettingsDeployer deployer = setUp();
-        ConnectorSettingsService.SettingsData input = ConnectorSettingsService.read();
-        input.active = true;
+        data.active = true;
 
         String jobId;
-        System.runAs(TestDataFactory.createUser('cfcctrl1', 'Cloud_File_Connector_Admin')) {
-            jobId = CloudConnectorAdminController.saveSettings(JSON.serialize(input));
+        System.runAs(admin('cfcctl1')) {
+            jobId = CloudConnectorAdminController.saveSettings(JSON.serialize(data));
         }
 
         Assert.areEqual(FakeSettingsDeployer.JOB_ID, jobId);
@@ -31,74 +31,125 @@ private class CloudConnectorAdminControllerTest {
     }
 
     @IsTest
-    static void saveErrorsReachTheUser() {
+    static void errorsReachTheUserAsAuraErrors() {
         setUp();
-        String settingsJson = JSON.serialize(ConnectorSettingsService.read());
-        System.runAs(TestDataFactory.createUser('cfcnoprm', null)) {
+        System.runAs(TestDataFactory.createUser('cfcctl2', null)) {
             try {
-                CloudConnectorAdminController.saveSettings(settingsJson);
+                CloudConnectorAdminController.saveSettings(JSON.serialize(ConnectorSettingsService.read()));
                 Assert.fail('Expected AuraHandledException');
             } catch (AuraHandledException e) {
                 Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
             }
         }
+        CloudConnectorSettings.recordName = 'Does_Not_Exist';
+        CloudConnectorSettings.setForTest(null);
+        try {
+            CloudConnectorAdminController.getSettings();
+            Assert.fail('Expected AuraHandledException');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(e.getMessage().contains('Does_Not_Exist'));
+        }
     }
 
     @IsTest
-    static void getConnectionDescribesTheConfiguredCredential() {
+    static void accountLifecycle() {
         setUp();
-        CredentialService.ConnectionData data = CloudConnectorAdminController.getConnection();
-        Assert.areEqual(TestDataFactory.TEST_NAMED_CREDENTIAL, data.namedCredential);
-        Assert.areEqual(1, data.principals.size());
-    }
-
-    @IsTest
-    static void connectUrlNeedsThePermissionAndReturnsToTheTab() {
-        setUp();
-        System.runAs(TestDataFactory.createUser('cfcnoprm', null)) {
-            try {
-                CloudConnectorAdminController.getConnectUrl('Test_Drive_EC/IntegrationUser');
-                Assert.fail('Expected AuraHandledException');
-            } catch (AuraHandledException e) {
-                Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
-            }
+        Id accountId;
+        String connectUrl;
+        String cleanup;
+        System.runAs(admin('cfcctl3')) {
+            StorageAccountService.CredentialSetup setup = CloudConnectorAdminController.prepareAccount(
+                'Sales',
+                'Google_Drive',
+                null
+            );
+            accountId = CloudConnectorAdminController.registerAccount(
+                'Sales',
+                'Google_Drive',
+                null,
+                setup.namedCredential
+            );
+            Assert.areEqual(1, CloudConnectorAdminController.getAccounts().size());
+            connectUrl = CloudConnectorAdminController.getConnectUrl(accountId);
+            CloudConnectorAdminController.disconnectAccount(accountId);
+            cleanup = CloudConnectorAdminController.removeAccount(accountId);
+            CloudConnectorAdminController.deleteAccountCredentials(cleanup);
         }
 
-        FakeCredentialGateway fake = (FakeCredentialGateway) CredentialService.gateway;
-        String url;
-        System.runAs(TestDataFactory.createUser('cfcctrl2', 'Cloud_File_Connector_Admin')) {
-            url = CloudConnectorAdminController.getConnectUrl('Test_Drive_EC/IntegrationUser');
-        }
-        Assert.areEqual(FakeCredentialGateway.AUTH_URL, url);
+        Assert.areEqual(FakeCredentialGateway.AUTH_URL, connectUrl);
         Assert.areEqual(CloudConnectorAdminController.settingsTabUrl(), fake.lastAuthInput.returnUrl);
         Assert.isTrue(fake.lastAuthInput.returnUrl.endsWith('/lightning/n/Cloud_Connector_Settings'));
+        Assert.areEqual('CFC_Storage_1', cleanup);
+        Assert.isTrue(fake.calls.contains('deleteExternal:CFC_Storage_1_EC'));
     }
 
     @IsTest
-    static void testConnectionReturnsTheAccount() {
+    static void accountErrorsReachTheUser() {
         setUp();
+        Id missing = FakeCredentialGateway.PRINCIPAL_ID;
+        Integer failures = 0;
+        System.runAs(TestDataFactory.createUser('cfcctl4', null)) {
+            List<String> attempts = new List<String>{
+                'prepare',
+                'register',
+                'connect',
+                'disconnect',
+                'remove',
+                'delete'
+            };
+            for (String attempt : attempts) {
+                try {
+                    switch on attempt {
+                        when 'prepare' {
+                            CloudConnectorAdminController.prepareAccount('X', 'Google_Drive', null);
+                        }
+                        when 'register' {
+                            CloudConnectorAdminController.registerAccount('X', 'Google_Drive', null, 'CFC_Storage_1');
+                        }
+                        when 'connect' {
+                            CloudConnectorAdminController.getConnectUrl(missing);
+                        }
+                        when 'disconnect' {
+                            CloudConnectorAdminController.disconnectAccount(missing);
+                        }
+                        when 'remove' {
+                            CloudConnectorAdminController.removeAccount(missing);
+                        }
+                        when 'delete' {
+                            CloudConnectorAdminController.deleteAccountCredentials('CFC_Storage_1');
+                        }
+                    }
+                } catch (AuraHandledException e) {
+                    Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+                    failures++;
+                }
+            }
+        }
+        Assert.areEqual(6, failures, 'Every change needs the manage permission');
+    }
+
+    @IsTest
+    static void testAccountReturnsTheSignedInAccount() {
+        setUp();
+        Cloud_Storage_Account__c account = TestDataFactory.createAccount(null);
         Test.setMock(
             HttpCalloutMock.class,
             new GoogleDriveCalloutMock()
-                .add(
-                    200,
-                    '{"user":{"displayName":"Ada","emailAddress":"ada@example.com"},' +
-                    '"storageQuota":{"limit":"1000","usage":"250"}}'
-                )
+                .add(200, '{"user":{"emailAddress":"ada@example.com"},"storageQuota":{"usage":"250","limit":"1000"}}')
         );
 
         Test.startTest();
-        StorageAccount account = CloudConnectorAdminController.testConnection();
+        StorageAccount result = CloudConnectorAdminController.testAccount(account.Id);
         Test.stopTest();
 
-        Assert.areEqual('ada@example.com', account.email);
-        Assert.areEqual(250L, account.usageBytes);
-        Assert.areEqual(1000L, account.limitBytes);
+        Assert.areEqual('ada@example.com', result.email);
+        Assert.areEqual(250, result.usageBytes);
     }
 
     @IsTest
-    static void testConnectionErrorsReachTheUser() {
+    static void testAccountErrorsReachTheUser() {
         setUp();
+        Cloud_Storage_Account__c account = TestDataFactory.createAccount(null);
         Test.setMock(
             HttpCalloutMock.class,
             new GoogleDriveCalloutMock().add(401, TestDataFactory.driveErrorJson(401, 'Invalid Credentials'))
@@ -106,7 +157,7 @@ private class CloudConnectorAdminControllerTest {
 
         Test.startTest();
         try {
-            CloudConnectorAdminController.testConnection();
+            CloudConnectorAdminController.testAccount(account.Id);
             Assert.fail('Expected AuraHandledException');
         } catch (AuraHandledException e) {
             Assert.areEqual('Google Drive error 401: Invalid Credentials', e.getMessage());
@@ -115,19 +166,62 @@ private class CloudConnectorAdminControllerTest {
     }
 
     @IsTest
-    static void getSettingsErrorsReachTheUser() {
-        CloudConnectorSettings.recordName = 'Does_Not_Exist';
+    static void readErrorsReachTheUser() {
+        setUp();
+        Integer failures = 0;
+        System.runAs(TestDataFactory.createUser('cfcctl7', null)) {
+            // No object access: user-mode queries fail and come back as readable errors.
+            try {
+                CloudConnectorAdminController.getAccounts();
+            } catch (AuraHandledException e) {
+                failures++;
+            }
+            try {
+                CloudConnectorAdminController.getObjectSettings();
+            } catch (AuraHandledException e) {
+                failures++;
+            }
+        }
+        Assert.areEqual(2, failures);
+    }
+
+    @IsTest
+    static void objectSettingsRoundTrip() {
+        setUp();
+        Cloud_Storage_Account__c account = TestDataFactory.createAccount(null);
+        Map<String, Object> setting = new Map<String, Object>{
+            'objectApiName' => 'Contact',
+            'accountId' => account.Id,
+            'active' => true
+        };
+
+        Id settingId;
+        System.runAs(admin('cfcctl5')) {
+            settingId = CloudConnectorAdminController.saveObjectSetting(JSON.serialize(setting));
+            Assert.areEqual(1, CloudConnectorAdminController.getObjectSettings().size());
+            CloudConnectorAdminController.removeObjectSetting(settingId);
+        }
+
+        Assert.isNotNull(settingId);
+        Assert.areEqual(0, CloudConnectorAdminController.getObjectSettings().size());
+        Assert.isFalse(CloudConnectorAdminController.getAvailableObjects().isEmpty());
+        System.runAs(TestDataFactory.createUser('cfcctl6', null)) {
+            assertNoPermission(setting, settingId);
+        }
+    }
+
+    private static void assertNoPermission(Map<String, Object> setting, Id settingId) {
         try {
-            CloudConnectorAdminController.getSettings();
+            CloudConnectorAdminController.saveObjectSetting(JSON.serialize(setting));
             Assert.fail('Expected AuraHandledException');
         } catch (AuraHandledException e) {
-            Assert.isTrue(e.getMessage().contains('Does_Not_Exist'));
+            Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
         }
         try {
-            CloudConnectorAdminController.getConnection();
+            CloudConnectorAdminController.removeObjectSetting(settingId);
             Assert.fail('Expected AuraHandledException');
         } catch (AuraHandledException e) {
-            Assert.isTrue(e.getMessage().contains('Does_Not_Exist'));
+            Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
         }
     }
 }
