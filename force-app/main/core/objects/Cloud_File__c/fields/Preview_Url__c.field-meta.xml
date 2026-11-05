@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Preview_Url__c</fullName>
+    <description>Embeddable preview of the moved file (used by the record page component).</description>
+    <externalId>false</externalId>
+    <label>Preview URL</label>
+    <required>false</required>
+    <type>Url</type>
+</CustomField>

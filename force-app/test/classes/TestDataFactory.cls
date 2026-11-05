@@ -5,7 +5,7 @@
 public class TestDataFactory {
     public static final String TEST_NAMED_CREDENTIAL = 'Test_Drive_NC';
 
-    /** Active__c is false so the file trigger stays quiet; trigger tests switch it on. */
+    /** Active__c and Share_With_Link__c are false so tests opt in to the trigger and the sharing call. */
     public static Cloud_Connector_Setting__mdt settings(String provider, String namedCredential) {
         return new Cloud_Connector_Setting__mdt(
             DeveloperName = 'Test',
@@ -14,7 +14,8 @@ public class TestDataFactory {
             Named_Credential__c = namedCredential,
             Root_Folder_Id__c = null,
             Enabled_Objects__c = 'Lead,Contact',
-            Delay_Minutes__c = 2,
+            Delay_Minutes__c = 0,
+            Share_With_Link__c = false,
             Max_File_Size_MB__c = 10,
             Max_Attempts__c = 3,
             Delete_After_Verify__c = true

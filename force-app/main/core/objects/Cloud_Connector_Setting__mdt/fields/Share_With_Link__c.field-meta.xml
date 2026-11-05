@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Share_With_Link__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description
+    >Share each moved file as "anyone with the link can view" so every Salesforce user can open the preview (ADR-0008).</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <label>Share With Link</label>
+    <type>Checkbox</type>
+</CustomField>

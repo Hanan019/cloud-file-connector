@@ -1,6 +1,6 @@
 # Architecture — Cloud File Connector
 
-Status: v0.1 (2026-11-05). Google Drive MVP. SharePoint later. Target: 2GP managed package.
+Status: v0.2 (2026-11-05). Google Drive MVP. SharePoint later. Target: 2GP managed package.
 
 ## 1. Goal
 
@@ -16,17 +16,18 @@ User attaches file to Lead/Contact
 ContentDocumentLink (after insert) ──► ContentDocumentLinkTriggerHandler
         │   filter: Active__c on, parent is an enabled object, not a note, not already tracked
         ▼
-Cloud_File__c (Status = Pending)  +  System.enqueueJob(FileTransferQueueable, delay ≥ 2 min)
+Cloud_File__c (Status = Pending)  +  System.enqueueJob(FileTransferQueueable)   — right away (ADR-0008)
         │
         ▼
 FileTransferQueueable (Database.AllowsCallouts) — one file per execution, chains itself
         │  1. resolve folder  <Object>/<Name> - <Id>   (cached in Cloud_Folder__c)
         │  2. upload via IStorageProvider
         │  3. verify: provider size == ContentSize AND provider MD5 == ContentVersion.Checksum
-        │  4. delete ContentDocument (only if verified and setting allows)
-        │  5. Cloud_File__c → Status = Moved, External_File_Id__c, Web_Url__c
+        │  4. share "anyone with the link, view only" (Share_With_Link__c, ADR-0008)
+        │  5. save Cloud_File__c → Status = Moved, External_File_Id__c, Web_Url__c, Preview_Url__c
+        │  6. delete ContentDocument (only if verified and setting allows, ADR-0006)
         ▼
-cloudFileList LWC on the record page → link + in-Salesforce preview
+User clicks Web_Url__c → Drive preview; cloudFileList LWC (slice 5) embeds Preview_Url__c
 ```
 
 Failures set `Status = Failed`, store the error, and increase `Attempts__c`. The Salesforce file is kept.
@@ -38,11 +39,11 @@ A scheduled retry job (later slice) picks up `Failed` rows below the retry limit
 | ---------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Domain / data    | `main/core/objects`, `customMetadata` | `Cloud_File__c`, `Cloud_Folder__c`, `Cloud_Connector_Setting__mdt`                                              |
 | Trigger          | `main/core/triggers`                  | `ContentDocumentLinkTrigger` → `ContentDocumentLinkTriggerHandler`                                              |
-| Service          | `main/core/classes`                   | `FileTransferService` (orchestrates steps 1–5), `FileTransferQueueable`, `CloudConnectorSettings`, `MimeTypes`  |
+| Service          | `main/core/classes`                   | `FileTransferService` (orchestrates steps 1–6), `FileTransferQueueable`, `CloudConnectorSettings`, `MimeTypes`  |
 | Provider port    | `main/core/classes`                   | `IStorageProvider`, `StorageProviderFactory`, DTOs (`StorageFolder`, `StorageFile`), `StorageProviderException` |
 | Provider adapter | `main/providers/google-drive`         | `GoogleDriveProvider`, `GoogleDriveClient` (HTTP), two-step upload (ADR-0005)                                   |
 | UI               | `main/ui`                             | `cloudFileList` LWC, `CloudFileController`                                                                      |
-| Org config       | `unpackaged/`                         | Auth Provider, External Credential, Named Credential (no secrets)                                               |
+| Org config       | `unpackaged/cfc-google-drive-auth`    | `CFC_` Auth Provider, External Credential, Named Credential, permission set (no secrets, ADR-0007)              |
 
 ### Provider port
 
@@ -52,7 +53,8 @@ public interface IStorageProvider {
   StorageFile upload(String folderId, String fileName, String mimeType, Blob body);
   StorageFile getFile(String externalFileId); // size + md5 for verify
   void deleteFile(String externalFileId); // rollback / cleanup
-  String getPreviewUrl(String externalFileId);
+  void shareWithLink(String externalFileId); // view-only link for previews
+  String getPreviewUrl(String externalFileId); // embeddable preview
 }
 ```
 
@@ -64,7 +66,7 @@ Adding SharePoint = one new folder `providers/sharepoint` + one factory entry. C
 **Cloud_File__c** — one row per moved file.
 `Lead__c`, `Contact__c` (lookups), `Parent_Record_Id__c`, `File_Name__c`, `File_Extension__c`,
 `Size_Bytes__c`, `MD5_Checksum__c`, `Provider__c`, `External_File_Id__c` (External ID, unique),
-`External_Folder_Id__c`, `Web_Url__c`, `Mime_Type__c`, `Status__c` (Pending, In_Progress, Moved, Failed, Skipped),
+`External_Folder_Id__c`, `Web_Url__c` (viewer link), `Preview_Url__c` (embeddable), `Mime_Type__c`, `Status__c` (Pending, In_Progress, Moved, Failed, Skipped),
 `Error_Message__c`, `Attempts__c`, `Source_Content_Document_Id__c`, `Source_Content_Version_Id__c`, `Moved_On__c`.
 `Provider__c` on both objects uses the global value set `Cloud_Storage_Provider`.
 
@@ -73,8 +75,9 @@ and renaming a record doesn't create a second folder. `Record_Id__c` (unique), `
 `External_Folder_Id__c`, `Path__c`.
 
 **Cloud_Connector_Setting__mdt** (record `Default`) — `Active__c`, `Provider__c`,
-`Named_Credential__c`, `Root_Folder_Id__c`, `Delay_Minutes__c` (default 2), `Max_File_Size_MB__c`
-(default 10), `Enabled_Objects__c` (`Lead,Contact`), `Delete_After_Verify__c`, `Max_Attempts__c`.
+`Named_Credential__c` (`CFC_Google_Drive`), `Root_Folder_Id__c`, `Delay_Minutes__c` (default 0), `Max_File_Size_MB__c`
+(default 10), `Enabled_Objects__c` (`Lead,Contact`), `Delete_After_Verify__c`, `Share_With_Link__c` (default on),
+`Max_Attempts__c`.
 
 ## 5. Key constraints
 
@@ -83,7 +86,7 @@ and renaming a record doesn't create a second folder. `Record_Id__c` (unique), `
 | Async Apex heap 12 MB; callout body ≤ 12 MB | Files larger than ~10 MB can't be moved by Apex alone | Size cap in settings; bigger files → `Skipped` (ADR-0003) |
 | 100 callouts / transaction, 120 s total     | Many files at once                                    | One file per Queueable run, chained                       |
 | `drive.file` scope                          | App sees only files it created                        | Good least-privilege; root folder created by the app      |
-| `System.enqueueJob` delay max 10 min        | —                                                     | Delay from settings, clamped 0–10                         |
+| No callouts inside the upload transaction   | Can't move the file during the save                   | Async job right after commit (default delay 0, ADR-0008)  |
 | Managed package can't ship secrets          | Auth setup per org                                    | `unpackaged/` + setup guide (ADR-0004)                    |
 
 ## 6. Security
@@ -92,12 +95,16 @@ and renaming a record doesn't create a second folder. `Record_Id__c` (unique), `
 - UI controller and LWC query in user mode; users see only `Cloud_File__c` rows they can access.
 - Packaged permission sets: `Cloud_File_Connector_Admin` (full data + settings access) and
   `Cloud_File_Connector_User` (read `Cloud_File__c`).
-- Per-org permission set `Cloud_Connector_Admin` (in `unpackaged/`) grants principal access to
-  `Google_Drive_EC-IntegrationUser`. It can't be packaged because the External Credential isn't.
+- Per-org permission set `CFC_Google_Drive_Access` (in `unpackaged/`) grants principal access to
+  `CFC_Google_Drive_EC-IntegrationUser`. Every user who uploads to an enabled object needs it, because the
+  transfer job runs as the uploading user. It can't be packaged because the External Credential isn't.
 - `Cloud_File__c` / `Cloud_Folder__c` org-wide default is Public Read Only. The LWC filters by parent record.
   Matching the parent record's sharing exactly is a later hardening item.
-- Drive sharing for previews: open question — see ROADMAP §Open questions.
+- Drive sharing for previews: view-only "anyone with the link" per file, switchable with `Share_With_Link__c`
+  (ADR-0008). Links can be forwarded; orgs that need tighter control turn it off.
+- Integration assets are dedicated to this app (`CFC_` prefix) and never shared with other integrations (ADR-0007).
 
 ## 7. Decisions
 
-See `docs/adr/`. Each important choice gets a short ADR. Transfer safety rules: ADR-0006.
+See `docs/adr/`. Each important choice gets a short ADR. Transfer safety: ADR-0006. Dedicated assets: ADR-0007.
+Immediate transfer and link sharing: ADR-0008.

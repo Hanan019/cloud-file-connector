@@ -22,6 +22,7 @@ private class FileTransferServiceTest {
                 External_File_Id__c,
                 External_Folder_Id__c,
                 Web_Url__c,
+                Preview_Url__c,
                 File_Name__c,
                 File_Extension__c,
                 Mime_Type__c,
@@ -76,6 +77,7 @@ private class FileTransferServiceTest {
         Assert.areEqual(version.Id, result.Source_Content_Version_Id__c);
         Assert.areEqual('Google_Drive', result.Provider__c);
         Assert.isNotNull(result.Moved_On__c);
+        Assert.areEqual('https://drive.google.com/file/d/FILE1/preview', result.Preview_Url__c);
         Assert.isFalse(documentExists(version.ContentDocumentId), 'Verified file must be deleted from Salesforce');
 
         String objectQuery = EncodingUtil.urlDecode(m.requests[0].getEndpoint(), 'UTF-8');
@@ -122,6 +124,65 @@ private class FileTransferServiceTest {
         Assert.areEqual(2, m.requests.size(), 'Cached folders need no folder callouts');
         Map<String, Object> meta = (Map<String, Object>) JSON.deserializeUntyped(m.requests[0].getBody());
         Assert.areEqual('REC', ((List<Object>) meta.get('parents'))[0]);
+    }
+
+    private static Lead leadWithCachedFolders() {
+        Lead lead = TestDataFactory.createLead();
+        insert new List<Cloud_Folder__c>{
+            new Cloud_Folder__c(Record_Id__c = 'Lead', Provider__c = 'Google_Drive', External_Folder_Id__c = 'OBJ'),
+            new Cloud_Folder__c(Record_Id__c = lead.Id, Provider__c = 'Google_Drive', External_Folder_Id__c = 'REC')
+        };
+        return lead;
+    }
+
+    @IsTest
+    static void sharesFileWithLinkBeforeDeletingSource() {
+        Cloud_Connector_Setting__mdt setting = useSettings();
+        setting.Share_With_Link__c = true;
+        Lead lead = leadWithCachedFolders();
+        ContentVersion version = TestDataFactory.createFile(lead.Id, 'Quote', 'pdf', BODY);
+        Cloud_File__c pending = pendingFor(version, lead.Id);
+        GoogleDriveCalloutMock m = new GoogleDriveCalloutMock()
+            .add(200, '{"id":"FILE9"}')
+            .add(200, uploadedJson('FILE9', BODY, version.Checksum))
+            .add(200, '{"id":"anyoneWithLink"}');
+        Test.setMock(HttpCalloutMock.class, m);
+
+        Test.startTest();
+        new FileTransferService().transfer(pending.Id);
+        Test.stopTest();
+
+        Cloud_File__c result = reload(pending.Id);
+        Assert.areEqual(FileTransferService.STATUS_MOVED, result.Status__c, 'Error: ' + result.Error_Message__c);
+        Assert.areEqual('https://drive.google.com/file/d/FILE9/preview', result.Preview_Url__c);
+        Assert.isTrue(m.requests[2].getEndpoint().endsWith('/drive/v3/files/FILE9/permissions?fields=id'));
+        Assert.areEqual(0, [SELECT COUNT() FROM ContentDocument WHERE Id = :version.ContentDocumentId]);
+    }
+
+    @IsTest
+    static void sharingFailureRemovesUploadAndKeepsFile() {
+        Cloud_Connector_Setting__mdt setting = useSettings();
+        setting.Share_With_Link__c = true;
+        Lead lead = leadWithCachedFolders();
+        ContentVersion version = TestDataFactory.createFile(lead.Id, 'Quote', 'pdf', BODY);
+        Cloud_File__c pending = pendingFor(version, lead.Id);
+        GoogleDriveCalloutMock m = new GoogleDriveCalloutMock()
+            .add(200, '{"id":"FILE10"}')
+            .add(200, uploadedJson('FILE10', BODY, version.Checksum))
+            .add(403, TestDataFactory.driveErrorJson(403, 'Sharing is restricted by the domain admin'))
+            .add(204, null);
+        Test.setMock(HttpCalloutMock.class, m);
+
+        Test.startTest();
+        new FileTransferService().transfer(pending.Id);
+        Test.stopTest();
+
+        Cloud_File__c result = reload(pending.Id);
+        Assert.areEqual(FileTransferService.STATUS_FAILED, result.Status__c);
+        Assert.isTrue(result.Error_Message__c.contains('Sharing is restricted'), result.Error_Message__c);
+        Assert.isNull(result.External_File_Id__c);
+        Assert.areEqual('DELETE', m.requests[3].getMethod(), 'Unshared upload is removed');
+        Assert.isTrue(documentExists(version.ContentDocumentId), 'File stays in Salesforce');
     }
 
     @IsTest

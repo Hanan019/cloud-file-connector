@@ -161,9 +161,25 @@ public without sharing class FileTransferService {
             return;
         }
 
+        // Users must be able to open the link before the Salesforce copy goes away (ADR-0008).
+        if (setting.Share_With_Link__c == true) {
+            try {
+                provider.shareWithLink(stored.id);
+            } catch (Exception e) {
+                deleteQuietly(stored.id);
+                setOutcome(
+                    cloudFile,
+                    STATUS_FAILED,
+                    'Uploaded, but sharing the link failed, so the uploaded copy was removed: ' + e.getMessage()
+                );
+                return;
+            }
+        }
+
         cloudFile.External_File_Id__c = stored.id;
         cloudFile.External_Folder_Id__c = folderId;
         cloudFile.Web_Url__c = stored.webUrl;
+        cloudFile.Preview_Url__c = provider.getPreviewUrl(stored.id);
         cloudFile.Moved_On__c = System.now();
         setOutcome(cloudFile, STATUS_MOVED, null);
         if (setting.Delete_After_Verify__c == true) {

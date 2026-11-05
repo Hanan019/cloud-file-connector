@@ -1,6 +1,6 @@
 /**
  * When a file is attached to an enabled object (Lead, Contact, ...), creates a Pending Cloud_File__c
- * and enqueues the transfer job after Delay_Minutes__c.
+ * and enqueues the transfer job right away (Delay_Minutes__c, default 0 — ADR-0008).
  *
  * WITHOUT SHARING on purpose: the duplicate check must see every Cloud_File__c, not only the ones the
  * uploading user can see, and the user doesn't need access to Cloud_File__c to attach files.

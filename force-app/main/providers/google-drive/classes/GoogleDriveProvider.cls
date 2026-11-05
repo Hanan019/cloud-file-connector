@@ -97,6 +97,15 @@ public with sharing class GoogleDriveProvider implements IStorageProvider {
         client.deleteResource(FILES_PATH + '/' + encode(externalFileId));
     }
 
+    /** Adds a Drive permission: type "anyone", role "reader" (view only, no sign-in, not searchable). */
+    public void shareWithLink(String externalFileId) {
+        requireId(externalFileId);
+        client.postJson(
+            FILES_PATH + '/' + encode(externalFileId) + '/permissions?fields=id',
+            new Map<String, Object>{ 'type' => 'anyone', 'role' => 'reader' }
+        );
+    }
+
     public String getPreviewUrl(String externalFileId) {
         requireId(externalFileId);
         return 'https://drive.google.com/file/d/' + encode(externalFileId) + '/preview';

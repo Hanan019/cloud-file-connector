@@ -239,6 +239,22 @@ private class GoogleDriveProviderTest {
     }
 
     @IsTest
+    static void shareWithLinkAddsAnyoneReaderPermission() {
+        GoogleDriveCalloutMock m = mock().add(200, '{"id":"anyoneWithLink"}');
+
+        Test.startTest();
+        provider().shareWithLink('FILE8');
+        Test.stopTest();
+
+        HttpRequest req = m.requests[0];
+        Assert.areEqual('POST', req.getMethod());
+        Assert.areEqual(NC_PREFIX + '/drive/v3/files/FILE8/permissions?fields=id', req.getEndpoint());
+        Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(req.getBody());
+        Assert.areEqual('anyone', body.get('type'));
+        Assert.areEqual('reader', body.get('role'), 'View only');
+    }
+
+    @IsTest
     static void escapeQueryHandlesBackslashAndQuote() {
         Assert.areEqual('a\\\\b\\\'c', GoogleDriveProvider.escapeQuery('a\\b\'c'));
     }

@@ -40,6 +40,9 @@ record with a link and preview. Goal: cut Salesforce file storage. It will ship 
 9. **Never delete a Salesforce file unless the upload is verified** (size and MD5 match).
 10. **Secrets never in source.** Auth Provider / External Credential / Named Credential live in `unpackaged/`
     as reference copies without secrets; each org sets them up in Setup (`docs/SETUP_GOOGLE_DRIVE.md`).
+11. **Dedicated assets only.** Never reuse an OAuth client, Auth Provider, External/Named Credential or
+    permission set from another integration (e.g. `DocumentAI_Callout`). This app's assets are prefixed
+    `CFC_` (ADR-0007).
 
 ## Folder map
 
@@ -59,6 +62,6 @@ docs/                      → architecture, roadmap, ADRs, setup guides
 ```
 npm run deploy      # deploy force-app to MySDO
 npm run test:apex   # run Apex tests in MySDO
-npm run smoke       # Google Drive smoke test (expect SMOKE 200)
+npm run smoke       # Google Drive smoke test (expect SMOKE CFC_Google_Drive 200)
 npm run test:unit   # LWC Jest tests
 ```
