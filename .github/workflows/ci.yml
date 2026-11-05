@@ -35,6 +35,12 @@ jobs:
       - name: Authenticate
         if: steps.secret.outputs.present == 'true'
         run: echo "${{ secrets.SF_AUTH_URL }}" > auth.txt && sf org login sfdx-url --sfdx-url-file auth.txt --alias ci && rm auth.txt
+      # Validate only (nothing is saved in the org). Runs this project's test classes only:
+      # the dev org also holds other projects whose tests fail, so RunLocalTests can't be used.
       - name: Validate deploy + run tests
         if: steps.secret.outputs.present == 'true'
-        run: sf project deploy validate --source-dir force-app --target-org ci --test-level RunLocalTests --wait 30
+        run: |
+          TESTS=$(ls force-app/test/classes/*Test.cls | xargs -n1 basename | sed 's/\.cls$//' | paste -sd, -)
+          echo "Running: $TESTS"
+          sf project deploy validate --source-dir force-app --target-org ci \
+            --test-level RunSpecifiedTests --tests "$TESTS" --wait 30
