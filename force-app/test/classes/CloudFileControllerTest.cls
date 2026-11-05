@@ -1,32 +1,5 @@
 @IsTest
 private class CloudFileControllerTest {
-    /** Users and permission set assignments are setup objects: create them apart from record data (mixed DML). */
-    private static User createUser(String alias, String permissionSetName) {
-        User user = new User(
-            ProfileId = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1]
-            .Id,
-            LastName = alias,
-            Email = alias + '@example.com',
-            Username = alias + '.' + System.currentTimeMillis() + '@example.com',
-            Alias = alias.left(8),
-            TimeZoneSidKey = 'America/Los_Angeles',
-            LocaleSidKey = 'en_US',
-            EmailEncodingKey = 'UTF-8',
-            LanguageLocaleKey = 'en_US'
-        );
-        System.runAs(new User(Id = UserInfo.getUserId())) {
-            insert user;
-            if (permissionSetName != null) {
-                insert new PermissionSetAssignment(
-                    AssigneeId = user.Id,
-                    PermissionSetId = [SELECT Id FROM PermissionSet WHERE Name = :permissionSetName]
-                    .Id
-                );
-            }
-        }
-        return user;
-    }
-
     @IsTest
     static void returnsRowsOfTheRecordNewestFirst() {
         Lead lead = TestDataFactory.createLead();
@@ -57,7 +30,7 @@ private class CloudFileControllerTest {
 
     @IsTest
     static void userWithoutAccessGetsAFriendlyError() {
-        User noAccess = createUser('cfcnoacc', null);
+        User noAccess = TestDataFactory.createUser('cfcnoacc', null);
         Lead lead = TestDataFactory.createLead();
 
         System.runAs(noAccess) {
@@ -72,7 +45,7 @@ private class CloudFileControllerTest {
 
     @IsTest
     static void userWithPermissionSetCanRead() {
-        User reader = createUser('cfcreadr', 'Cloud_File_Connector_User');
+        User reader = TestDataFactory.createUser('cfcreadr', 'Cloud_File_Connector_User');
         Lead lead = TestDataFactory.createLead();
         insert new Cloud_File__c(Parent_Record_Id__c = lead.Id, Lead__c = lead.Id, File_Name__c = 'Contract.pdf');
 

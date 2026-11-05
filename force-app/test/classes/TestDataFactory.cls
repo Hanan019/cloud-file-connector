@@ -26,6 +26,36 @@ public class TestDataFactory {
         return settings('Google_Drive', TEST_NAMED_CREDENTIAL);
     }
 
+    /**
+     * Standard User, optionally with one permission set. Users and permission set assignments are setup
+     * objects, so they are created in their own runAs block (avoids mixed DML with record data).
+     */
+    public static User createUser(String alias, String permissionSetName) {
+        User user = new User(
+            ProfileId = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1]
+            .Id,
+            LastName = alias,
+            Email = alias + '@example.com',
+            Username = alias + '.' + System.currentTimeMillis() + '@example.com',
+            Alias = alias.left(8),
+            TimeZoneSidKey = 'America/Los_Angeles',
+            LocaleSidKey = 'en_US',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert user;
+            if (permissionSetName != null) {
+                insert new PermissionSetAssignment(
+                    AssigneeId = user.Id,
+                    PermissionSetId = [SELECT Id FROM PermissionSet WHERE Name = :permissionSetName]
+                    .Id
+                );
+            }
+        }
+        return user;
+    }
+
     public static Lead createLead() {
         Lead record = new Lead(FirstName = 'Ada', LastName = 'Lovelace', Company = 'Analytical Engines');
         insert fillRequiredFields(record);

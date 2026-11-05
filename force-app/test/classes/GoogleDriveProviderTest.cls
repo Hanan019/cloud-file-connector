@@ -255,6 +255,33 @@ private class GoogleDriveProviderTest {
     }
 
     @IsTest
+    static void getAccountReadsUserAndQuota() {
+        GoogleDriveCalloutMock m = mock()
+            .add(
+                200,
+                '{"user":{"displayName":"Ada","emailAddress":"ada@example.com"},' +
+                '"storageQuota":{"limit":"16106127360","usage":"9043238934"}}'
+            )
+            .add(200, '{"user":{"emailAddress":"team@example.com"},"storageQuota":{"usage":"5"}}')
+            .add(200, '{}');
+
+        Test.startTest();
+        StorageAccount full = provider().getAccount();
+        StorageAccount unlimited = provider().getAccount();
+        StorageAccount empty = provider().getAccount();
+        Test.stopTest();
+
+        Assert.areEqual('ada@example.com', full.email);
+        Assert.areEqual('Ada', full.displayName);
+        Assert.areEqual(9043238934L, full.usageBytes);
+        Assert.areEqual(16106127360L, full.limitBytes);
+        Assert.isNull(unlimited.limitBytes, 'No limit means unlimited');
+        Assert.areEqual(5, unlimited.usageBytes);
+        Assert.isNull(empty.email);
+        Assert.isTrue(m.requests[0].getEndpoint().startsWith(NC_PREFIX + '/drive/v3/about?fields='));
+    }
+
+    @IsTest
     static void escapeQueryHandlesBackslashAndQuote() {
         Assert.areEqual('a\\\\b\\\'c', GoogleDriveProvider.escapeQuery('a\\b\'c'));
     }
