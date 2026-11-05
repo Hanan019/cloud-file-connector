@@ -3,22 +3,26 @@
 Read this first, then `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`.
 
 ## What this is
+
 A Salesforce app that moves files attached to Leads and Contacts to cloud storage (Google Drive now,
 SharePoint later), verifies them (size + MD5), deletes them from Salesforce and keeps a `Cloud_File__c`
 record with a link and preview. Goal: cut Salesforce file storage. It will ship as a **2GP managed package**.
 
 ## Orgs
-| Alias | Use |
-|---|---|
+
+| Alias                                           | Use                                                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------------- |
 | `MySDO` (owner's dev org) | Dev/test org. Deploy and anonymous Apex allowed (owner approved 2026-11-05). |
-| Client sandboxes | **Never deploy or change.** Unrelated client sandboxes. |
+| Client sandboxes                | **Never deploy or change.** Unrelated client sandboxes.                      |
 
 ## Git
+
 - Default branch `main`. Work on `feature/<slice>` branches, merge via PR.
 - Conventional commits: `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`.
 - Ask the owner once per day before pushing. Never force-push `main`.
 
 ## Package-ready rules (non-negotiable)
+
 1. **No hard-coded IDs, URLs, org names or namespaces.** Read config from `Cloud_Connector_Setting__mdt`.
    Callouts use `callout:<Named Credential>` with the name from config.
 2. **Avoid `global`.** Use `public`. `global` is permanent once a managed version is released.
@@ -38,6 +42,7 @@ record with a link and preview. Goal: cut Salesforce file storage. It will ship 
     as reference copies without secrets; each org sets them up in Setup (`docs/SETUP_GOOGLE_DRIVE.md`).
 
 ## Folder map
+
 ```
 force-app/                 → the managed package
   main/core/               → domain: objects, settings, service, queueable, trigger handler
@@ -50,6 +55,7 @@ docs/                      → architecture, roadmap, ADRs, setup guides
 ```
 
 ## Common commands
+
 ```
 npm run deploy      # deploy force-app to MySDO
 npm run test:apex   # run Apex tests in MySDO

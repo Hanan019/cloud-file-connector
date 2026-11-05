@@ -1,2 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Root_Folder_Id__c</fullName><description>Provider folder id that holds the Lead/Contact folders. Blank = provider root.</description><externalId>false</externalId><fieldManageability>SubscriberControlled</fieldManageability><label>Root Folder Id</label><length>255</length><required>false</required><unique>false</unique><type>Text</type></CustomField>
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Root_Folder_Id__c</fullName><description
+    >Provider folder id that holds the Lead/Contact folders. Blank = provider root.</description><externalId
+    >false</externalId><fieldManageability>SubscriberControlled</fieldManageability><label>Root Folder Id</label><length
+    >255</length><required>false</required><unique>false</unique><type>Text</type></CustomField>

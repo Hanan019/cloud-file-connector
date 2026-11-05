@@ -11,6 +11,7 @@ the record. Built to become a 2GP managed package.
 - Coding rules: [CLAUDE.md](CLAUDE.md)
 
 ## Quick start
+
 ```bash
 npm install
 sf org login web --alias MySDO          # dev org
@@ -20,6 +21,7 @@ npm run test:apex                       # Apex tests
 ```
 
 ## Layout
+
 ```
 force-app/main/core        domain, service, queueable, trigger handler
 force-app/main/providers   storage adapters (google-drive, later sharepoint)

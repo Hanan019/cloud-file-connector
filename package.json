@@ -4,10 +4,10 @@
   "version": "0.1.0",
   "description": "Salesforce to cloud storage file connector (Google Drive first, SharePoint later).",
   "scripts": {
-    "lint": "eslint \"force-app/**/lwc/**/*.js\"",
+    "lint": "eslint --no-error-on-unmatched-pattern \"force-app/**/lwc/**/*.js\"",
     "test": "npm run test:unit",
-    "test:unit": "sfdx-lwc-jest --passWithNoTests",
-    "test:unit:coverage": "sfdx-lwc-jest --coverage --passWithNoTests",
+    "test:unit": "sfdx-lwc-jest -- --passWithNoTests",
+    "test:unit:coverage": "sfdx-lwc-jest --coverage -- --passWithNoTests",
     "test:apex": "sf apex run test --target-org MySDO --test-level RunLocalTests --code-coverage --result-format human --wait 20",
     "deploy": "sf project deploy start --source-dir force-app --target-org MySDO",
     "smoke": "sf apex run --target-org MySDO --file scripts/apex/smoke-test-drive.apex",

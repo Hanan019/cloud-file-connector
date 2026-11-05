@@ -1,2 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Delay_Minutes__c</fullName><description>Minutes to wait after upload before moving (0-10).</description><externalId>false</externalId><fieldManageability>SubscriberControlled</fieldManageability><label>Delay (Minutes)</label><precision>2</precision><required>false</required><scale>0</scale><unique>false</unique><type>Number</type></CustomField>
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Delay_Minutes__c</fullName><description
+    >Minutes to wait after upload before moving (0-10).</description><externalId>false</externalId><fieldManageability
+    >SubscriberControlled</fieldManageability><label>Delay (Minutes)</label><precision>2</precision><required
+    >false</required><scale>0</scale><unique>false</unique><type>Number</type></CustomField>

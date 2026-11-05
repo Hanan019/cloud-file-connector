@@ -1,2 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Delete_After_Verify__c</fullName><description>Delete the Salesforce file once the upload is verified.</description><externalId>false</externalId><fieldManageability>SubscriberControlled</fieldManageability><label>Delete After Verify</label><defaultValue>true</defaultValue><type>Checkbox</type></CustomField>
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Delete_After_Verify__c</fullName><description
+    >Delete the Salesforce file once the upload is verified.</description><externalId
+    >false</externalId><fieldManageability>SubscriberControlled</fieldManageability><label
+    >Delete After Verify</label><defaultValue>true</defaultValue><type>Checkbox</type></CustomField>
