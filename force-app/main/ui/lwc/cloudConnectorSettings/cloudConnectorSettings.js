@@ -323,7 +323,7 @@ export default class CloudConnectorSettings extends LightningElement {
                 this.loadConnection();
                 return;
             }
-        } catch (e) {
+        } catch {
             // Keep trying until the limit; a single failed read is not a failed save.
         }
         if (this.savePolls >= SAVE_MAX_POLLS) {
