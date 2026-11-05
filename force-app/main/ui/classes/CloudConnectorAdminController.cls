@@ -156,12 +156,12 @@ public with sharing class CloudConnectorAdminController {
         }
     }
 
-    /** Works with or without a package namespace (tab API names get the prefix). */
+    /** Settings tab path without the leading '/', which Salesforce adds to the return URL. Namespace-aware. */
     @TestVisible
     private static String settingsTabUrl() {
         String className = CloudConnectorAdminController.class.getName();
         String prefix = className.contains('.') ? className.substringBefore('.') + '__' : '';
-        return URL.getOrgDomainUrl().toExternalForm() + '/lightning/n/' + prefix + SETTINGS_TAB;
+        return 'lightning/n/' + prefix + SETTINGS_TAB;
     }
 
     private static AuraHandledException toAuraException(Exception e) {

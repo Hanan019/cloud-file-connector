@@ -78,7 +78,7 @@ private class CloudConnectorAdminControllerTest {
 
         Assert.areEqual(FakeCredentialGateway.AUTH_URL, connectUrl);
         Assert.areEqual(CloudConnectorAdminController.settingsTabUrl(), fake.lastAuthInput.returnUrl);
-        Assert.isTrue(fake.lastAuthInput.returnUrl.endsWith('/lightning/n/Cloud_Connector_Settings'));
+        Assert.areEqual('lightning/n/Cloud_Connector_Settings', fake.lastAuthInput.returnUrl, 'relative path only');
         Assert.areEqual('CFC_Storage_1', cleanup);
         Assert.isTrue(fake.calls.contains('deleteExternal:CFC_Storage_1_EC'));
     }
