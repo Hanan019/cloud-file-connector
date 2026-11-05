@@ -44,7 +44,7 @@ jobs:
           TEST_ARGS=()
           for f in force-app/test/classes/*Test.cls; do TEST_ARGS+=(--tests "$(basename "$f" .cls)"); done
           echo "Running: ${TEST_ARGS[*]}"
-          sf project deploy validate --source-dir force-app --target-org ci \
+          sf project deploy start --dry-run --source-dir force-app --target-org ci \
             --test-level RunSpecifiedTests "${TEST_ARGS[@]}" --wait 30 --json > validate.json || STATUS=$?
           jq '.result.details | {
                 componentFailures: ([.componentFailures // empty] | flatten | map({fullName, problem})),
