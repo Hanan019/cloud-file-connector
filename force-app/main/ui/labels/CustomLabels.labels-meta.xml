@@ -748,4 +748,12 @@
         <shortDescription>More results</shortDescription>
         <value>Showing the first {0} matches. Keep typing to narrow the list.</value>
     </labels>
+    <labels>
+        <fullName>CFC_Required</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Required field marker</shortDescription>
+        <value>required</value>
+    </labels>
 </CustomLabels>

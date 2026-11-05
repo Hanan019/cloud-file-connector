@@ -128,7 +128,16 @@ export default class CloudStorageAccounts extends LightningElement {
     // ---------- add ----------
 
     async handleAdd() {
-        const input = await CloudAccountModal.open({ size: "small", providers: this.providers });
+        if (this.isBusy) {
+            return;
+        }
+        this.isBusy = true;
+        let input;
+        try {
+            input = await CloudAccountModal.open({ size: "small", providers: this.providers });
+        } finally {
+            this.isBusy = false;
+        }
         if (!input) {
             return;
         }
@@ -136,7 +145,13 @@ export default class CloudStorageAccounts extends LightningElement {
             // Two calls on purpose: credentials (setup objects) and the account record can't share a
             // transaction (mixed DML, ADR-0011).
             const setup = await prepareAccount(input);
-            await registerAccount({ ...input, namedCredential: setup.namedCredential });
+            try {
+                await registerAccount({ ...input, namedCredential: setup.namedCredential });
+            } catch (e) {
+                // Don't leave unregistered credentials behind; they would use up a CFC_Storage_<n> name.
+                await deleteAccountCredentials({ namedCredential: setup.namedCredential }).catch(() => {});
+                throw e;
+            }
             this.toast(ACCOUNT_ADDED, "success");
         });
     }
@@ -144,6 +159,9 @@ export default class CloudStorageAccounts extends LightningElement {
     // ---------- row actions ----------
 
     async handleRowAction(event) {
+        if (this.isBusy) {
+            return;
+        }
         const { action, row } = event.detail;
         switch (action.name) {
             case "connect":

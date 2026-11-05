@@ -15,6 +15,7 @@ import ACTIVE from "@salesforce/label/c.CFC_Active";
 import SAVE from "@salesforce/label/c.CFC_Save";
 import CANCEL from "@salesforce/label/c.CFC_Cancel";
 import LOADING from "@salesforce/label/c.CFC_Loading";
+import REQUIRED from "@salesforce/label/c.CFC_Required";
 import { errorMessage, formatLabel } from "c/cloudConnectorUtils";
 
 /** Show at most this many matches so the list stays short in orgs with hundreds of objects. */
@@ -44,7 +45,8 @@ export default class CloudObjectModal extends LightningModal {
         active: ACTIVE,
         save: SAVE,
         cancel: CANCEL,
-        loading: LOADING
+        loading: LOADING,
+        required: REQUIRED
     };
 
     /** [{ label, value }] objects that support files, loaded when adding. */

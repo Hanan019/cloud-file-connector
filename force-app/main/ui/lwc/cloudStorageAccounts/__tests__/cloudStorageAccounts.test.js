@@ -133,6 +133,40 @@ describe("c-cloud-storage-accounts", () => {
         expect(changed).toHaveBeenCalled();
     });
 
+    it("deletes the new credentials when registering the account fails", async () => {
+        const element = await render([]);
+        const toast = jest.fn();
+        element.addEventListener("lightning__showtoast", toast);
+        CloudAccountModal.open.mockResolvedValue({ name: "Sales", provider: "Google_Drive", rootFolderId: "" });
+        prepareAccount.mockResolvedValue({ namedCredential: "CFC_Storage_1" });
+        registerAccount.mockRejectedValue({ body: { message: "Insert failed" } });
+        deleteAccountCredentials.mockResolvedValue();
+
+        element.shadowRoot.querySelector(".add-button").click();
+        await flush();
+        await flush();
+        await flush();
+        await flush();
+        await flush();
+
+        expect(deleteAccountCredentials).toHaveBeenCalledWith({ namedCredential: "CFC_Storage_1" });
+        expect(toast.mock.calls.at(-1)[0].detail.variant).toBe("error");
+    });
+
+    it("ignores row actions while a change is running", async () => {
+        const element = await render();
+        let finish;
+        LightningConfirm.open.mockResolvedValue(true);
+        disconnectAccount.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+
+        await rowAction(element, "disconnect", CONNECTED);
+        await rowAction(element, "disconnect", CONNECTED);
+        finish();
+        await flush();
+
+        expect(disconnectAccount).toHaveBeenCalledTimes(1);
+    });
+
     it("does nothing when the add dialog is cancelled and disables add at the limit", async () => {
         const element = await render([CONNECTED, NEW_ACCOUNT, { ...NEW_ACCOUNT, id: "3" }]);
         expect(element.shadowRoot.querySelector(".add-button").disabled).toBe(true);

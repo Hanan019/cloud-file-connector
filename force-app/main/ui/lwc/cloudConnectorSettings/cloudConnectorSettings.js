@@ -93,14 +93,20 @@ export default class CloudConnectorSettings extends LightningElement {
 
     savePollTimer;
     savePolls = 0;
+    detached = false;
     pendingSave;
 
     connectedCallback() {
+        this.detached = false;
         this.loadSettings();
     }
 
     disconnectedCallback() {
+        // A read in flight could otherwise schedule another poll after the component is gone.
+        this.detached = true;
         this.stopSavePolling();
+        this.isSaving = false;
+        this.pendingSave = undefined;
     }
 
     async loadSettings() {
@@ -207,6 +213,9 @@ export default class CloudConnectorSettings extends LightningElement {
     /** Settings are deployed asynchronously; read them back until they show the new values. */
     scheduleSaveCheck() {
         this.stopSavePolling();
+        if (this.detached) {
+            return;
+        }
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         this.savePollTimer = setTimeout(() => this.checkSaved(), SAVE_POLL_MS);
     }
@@ -215,6 +224,9 @@ export default class CloudConnectorSettings extends LightningElement {
         this.savePolls += 1;
         try {
             const data = await getSettings();
+            if (this.detached) {
+                return;
+            }
             if (JSON.stringify(normalize(data)) === JSON.stringify(this.pendingSave)) {
                 this.applySettings(data);
                 this.finishSave(SAVED, "success");

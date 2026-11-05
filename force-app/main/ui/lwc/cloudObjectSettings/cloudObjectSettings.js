@@ -113,10 +113,15 @@ export default class CloudObjectSettings extends LightningElement {
     }
 
     async handleAdd() {
-        await this.openEditor();
+        if (!this.isBusy) {
+            await this.openEditor();
+        }
     }
 
     async handleRowAction(event) {
+        if (this.isBusy) {
+            return;
+        }
         const { action, row } = event.detail;
         if (action.name === "edit") {
             await this.openEditor(row);
@@ -126,12 +131,18 @@ export default class CloudObjectSettings extends LightningElement {
     }
 
     async openEditor(setting) {
-        const result = await CloudObjectModal.open({
-            size: "small",
-            accounts: this.accounts,
-            configured: this.settings.map((existing) => existing.objectApiName),
-            setting
-        });
+        this.isBusy = true;
+        let result;
+        try {
+            result = await CloudObjectModal.open({
+                size: "small",
+                accounts: this.accounts,
+                configured: this.settings.map((existing) => existing.objectApiName),
+                setting
+            });
+        } finally {
+            this.isBusy = false;
+        }
         if (!result) {
             return;
         }

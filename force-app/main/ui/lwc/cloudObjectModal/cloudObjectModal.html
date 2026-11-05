@@ -11,7 +11,7 @@
             <!-- One searchable picker (SLDS combobox pattern): type to filter, pick from the list below. -->
             <div class={objectFormClass}>
                 <label class="slds-form-element__label" for="object-search">
-                    <abbr class="slds-required" title="required">*</abbr>{labels.object}
+                    <abbr class="slds-required" title={labels.required}>*</abbr>{labels.object}
                 </label>
                 <div class="slds-form-element__control">
                     <div class="slds-combobox_container">
@@ -21,6 +21,7 @@
                                     <input
                                         id="object-selected"
                                         class="slds-input selected-object"
+                                        aria-label={labels.object}
                                         type="text"
                                         value={selectedOption.display}
                                         readonly
@@ -50,6 +51,9 @@
                                         class="slds-input search-input"
                                         type="text"
                                         role="combobox"
+                                        aria-expanded="true"
+                                        aria-required="true"
+                                        aria-describedby="object-error"
                                         autocomplete="off"
                                         aria-autocomplete="list"
                                         aria-controls="object-listbox"
@@ -111,7 +115,7 @@
                     </div>
                 </div>
                 <template lwc:if={showObjectError}>
-                    <div class="slds-form-element__help object-error">{labels.objectRequired}</div>
+                    <div id="object-error" class="slds-form-element__help object-error">{labels.objectRequired}</div>
                 </template>
             </div>
         </template>
