@@ -26,9 +26,16 @@ private class MetadataSettingsDeployerTest {
         Metadata.DeployResult succeeded = new Metadata.DeployResult();
         succeeded.status = Metadata.DeployStatus.Succeeded;
 
-        callback.handleResult(failed, new Metadata.DeployCallbackContext());
-        callback.handleResult(succeeded, new Metadata.DeployCallbackContext());
+        callback.handleResult(failed, new TestCallbackContext());
+        callback.handleResult(succeeded, new TestCallbackContext());
 
         Assert.areEqual(Metadata.DeployStatus.Failed, failed.status, 'Callback only logs; it never throws');
+    }
+
+    /** Pattern from the Apex docs: the platform context can't be created directly in tests. */
+    private class TestCallbackContext extends Metadata.DeployCallbackContext {
+        public override Id getCallbackJobId() {
+            return '0Af000000000001AAA';
+        }
     }
 }

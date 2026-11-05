@@ -33,11 +33,14 @@ private class CloudConnectorAdminControllerTest {
     @IsTest
     static void saveErrorsReachTheUser() {
         setUp();
-        try {
-            CloudConnectorAdminController.saveSettings(JSON.serialize(ConnectorSettingsService.read()));
-            Assert.fail('Expected AuraHandledException');
-        } catch (AuraHandledException e) {
-            Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+        String settingsJson = JSON.serialize(ConnectorSettingsService.read());
+        System.runAs(TestDataFactory.createUser('cfcnoprm', null)) {
+            try {
+                CloudConnectorAdminController.saveSettings(settingsJson);
+                Assert.fail('Expected AuraHandledException');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+            }
         }
     }
 
@@ -52,11 +55,13 @@ private class CloudConnectorAdminControllerTest {
     @IsTest
     static void connectUrlNeedsThePermissionAndReturnsToTheTab() {
         setUp();
-        try {
-            CloudConnectorAdminController.getConnectUrl('Test_Drive_EC/IntegrationUser');
-            Assert.fail('Expected AuraHandledException');
-        } catch (AuraHandledException e) {
-            Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+        System.runAs(TestDataFactory.createUser('cfcnoprm', null)) {
+            try {
+                CloudConnectorAdminController.getConnectUrl('Test_Drive_EC/IntegrationUser');
+                Assert.fail('Expected AuraHandledException');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+            }
         }
 
         FakeCredentialGateway fake = (FakeCredentialGateway) CredentialService.gateway;
@@ -87,8 +92,8 @@ private class CloudConnectorAdminControllerTest {
         Test.stopTest();
 
         Assert.areEqual('ada@example.com', account.email);
-        Assert.areEqual(250, account.usageBytes);
-        Assert.areEqual(1000, account.limitBytes);
+        Assert.areEqual(250L, account.usageBytes);
+        Assert.areEqual(1000L, account.limitBytes);
     }
 
     @IsTest

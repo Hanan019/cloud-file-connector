@@ -276,7 +276,7 @@ private class GoogleDriveProviderTest {
         Assert.areEqual(9043238934L, full.usageBytes);
         Assert.areEqual(16106127360L, full.limitBytes);
         Assert.isNull(unlimited.limitBytes, 'No limit means unlimited');
-        Assert.areEqual(5, unlimited.usageBytes);
+        Assert.areEqual(5L, unlimited.usageBytes);
         Assert.isNull(empty.email);
         Assert.isTrue(m.requests[0].getEndpoint().startsWith(NC_PREFIX + '/drive/v3/about?fields='));
     }

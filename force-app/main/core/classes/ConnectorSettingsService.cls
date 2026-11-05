@@ -127,7 +127,9 @@ public with sharing class ConnectorSettingsService {
         Set<String> supported = new Set<String>(CloudConnectorSettings.SUPPORTED_OBJECTS);
         for (String objectName : input.enabledObjects) {
             if (!supported.contains(objectName)) {
-                errors.add(String.format(System.Label.CFC_Error_Unsupported_Object, new List<Object>{ objectName }));
+                errors.add(
+                    LabelFormatter.format(System.Label.CFC_Error_Unsupported_Object, new List<Object>{ objectName })
+                );
             }
         }
         if (input.active == true && input.enabledObjects.isEmpty()) {
@@ -141,7 +143,10 @@ public with sharing class ConnectorSettingsService {
         }
         if (!CredentialService.exists(input.namedCredential == null ? null : input.namedCredential.trim())) {
             errors.add(
-                String.format(System.Label.CFC_Error_Named_Credential, new List<Object>{ input.namedCredential })
+                LabelFormatter.format(
+                    System.Label.CFC_Error_Named_Credential,
+                    new List<Object>{ input.namedCredential }
+                )
             );
         }
         return errors;

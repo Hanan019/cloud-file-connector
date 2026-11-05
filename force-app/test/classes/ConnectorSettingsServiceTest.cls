@@ -27,7 +27,10 @@ private class ConnectorSettingsServiceTest {
     static void readMapsSettingsForTheApp() {
         setUp();
 
-        ConnectorSettingsService.SettingsData data = ConnectorSettingsService.read();
+        ConnectorSettingsService.SettingsData data;
+        System.runAs(TestDataFactory.createUser('cfcread1', null)) {
+            data = ConnectorSettingsService.read();
+        }
 
         Assert.isFalse(data.active);
         Assert.areEqual(new List<String>{ 'Lead', 'Contact' }, data.enabledObjects);
@@ -41,7 +44,7 @@ private class ConnectorSettingsServiceTest {
         Assert.areEqual(CloudConnectorSettings.SUPPORTED_OBJECTS, data.supportedObjects);
         Assert.areEqual(1, data.providers.size(), 'Only providers with an adapter');
         Assert.areEqual('Google_Drive', data.providers[0].value);
-        Assert.isFalse(data.canEdit, 'Test user has no custom permission');
+        Assert.isFalse(data.canEdit, 'User without the permission set has no custom permission');
     }
 
     @IsTest
@@ -82,11 +85,13 @@ private class ConnectorSettingsServiceTest {
     @IsTest
     static void saveWithoutPermissionIsRejected() {
         FakeSettingsDeployer deployer = setUp();
-        try {
-            ConnectorSettingsService.save(validInput());
-            Assert.fail('Expected SettingsException');
-        } catch (ConnectorSettingsService.SettingsException e) {
-            Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+        System.runAs(TestDataFactory.createUser('cfcnoprm', null)) {
+            try {
+                ConnectorSettingsService.save(validInput());
+                Assert.fail('Expected SettingsException');
+            } catch (ConnectorSettingsService.SettingsException e) {
+                Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+            }
         }
         Assert.areEqual(0, deployer.calls);
     }
@@ -113,6 +118,7 @@ private class ConnectorSettingsServiceTest {
                 Assert.isTrue(message.contains(System.Label.CFC_Error_Max_Size), message);
                 Assert.isTrue(message.contains(System.Label.CFC_Error_Max_Attempts), message);
                 Assert.isTrue(message.contains('Account'), message);
+                Assert.isFalse(message.contains('{0}'), message);
                 Assert.isTrue(message.contains(System.Label.CFC_Error_Provider), message);
                 Assert.isTrue(message.contains(System.Label.CFC_Error_Root_Folder), message);
                 Assert.isTrue(message.contains('Missing_NC'), message);

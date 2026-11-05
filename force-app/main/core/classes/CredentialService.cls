@@ -83,7 +83,7 @@ public with sharing class CredentialService {
         }
         if (target == null || target.canConnect != true) {
             throw new CredentialException(
-                String.format(System.Label.CFC_Error_Principal, new List<Object>{ principalKey })
+                LabelFormatter.format(System.Label.CFC_Error_Principal, new List<Object>{ principalKey })
             );
         }
         ConnectApi.OAuthCredentialAuthUrlInput input = new ConnectApi.OAuthCredentialAuthUrlInput();
