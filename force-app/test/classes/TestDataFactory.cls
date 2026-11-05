@@ -5,10 +5,11 @@
 public class TestDataFactory {
     public static final String TEST_NAMED_CREDENTIAL = 'Test_Drive_NC';
 
+    /** Active__c is false so the file trigger stays quiet; trigger tests switch it on. */
     public static Cloud_Connector_Setting__mdt settings(String provider, String namedCredential) {
         return new Cloud_Connector_Setting__mdt(
             DeveloperName = 'Test',
-            Active__c = true,
+            Active__c = false,
             Provider__c = provider,
             Named_Credential__c = namedCredential,
             Root_Folder_Id__c = null,

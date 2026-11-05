@@ -98,7 +98,7 @@ public without sharing class FileTransferService {
         Id parentId = (Id) cloudFile.Parent_Record_Id__c;
         String objectName = parentId.getSObjectType().getDescribe().getName();
 
-        if (!enabledObjects().contains(objectName.toLowerCase())) {
+        if (!CloudConnectorSettings.enabledObjects(setting).contains(objectName.toLowerCase())) {
             setOutcome(cloudFile, STATUS_SKIPPED, 'Object ' + objectName + ' is not in Enabled_Objects__c.');
             return;
         }
@@ -269,17 +269,6 @@ public without sharing class FileTransferService {
             return title;
         }
         return title + '.' + extension;
-    }
-
-    private Set<String> enabledObjects() {
-        Set<String> names = new Set<String>();
-        String configured = setting.Enabled_Objects__c == null ? '' : setting.Enabled_Objects__c;
-        for (String name : configured.split(',')) {
-            if (String.isNotBlank(name)) {
-                names.add(name.trim().toLowerCase());
-            }
-        }
-        return names;
     }
 
     private void deleteQuietly(String externalFileId) {

@@ -18,6 +18,18 @@ public with sharing class CloudConnectorSettings {
         return cached;
     }
 
+    /** Enabled_Objects__c as lower-case object API names ("Lead, Contact" → {lead, contact}). */
+    public static Set<String> enabledObjects(Cloud_Connector_Setting__mdt setting) {
+        Set<String> names = new Set<String>();
+        String configured = setting.Enabled_Objects__c == null ? '' : setting.Enabled_Objects__c;
+        for (String name : configured.split(',')) {
+            if (String.isNotBlank(name)) {
+                names.add(name.trim().toLowerCase());
+            }
+        }
+        return names;
+    }
+
     @TestVisible
     private static void setForTest(Cloud_Connector_Setting__mdt setting) {
         cached = setting;

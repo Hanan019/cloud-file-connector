@@ -14,7 +14,7 @@ User attaches file to Lead/Contact
         │
         ▼
 ContentDocumentLink (after insert) ──► ContentDocumentLinkTriggerHandler
-        │   filter: parent is an enabled object, file under size cap
+        │   filter: Active__c on, parent is an enabled object, not a note, not already tracked
         ▼
 Cloud_File__c (Status = Pending)  +  System.enqueueJob(FileTransferQueueable, delay ≥ 2 min)
         │
