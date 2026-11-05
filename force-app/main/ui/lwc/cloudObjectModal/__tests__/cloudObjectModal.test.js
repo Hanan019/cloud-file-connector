@@ -1,5 +1,10 @@
 import { createElement } from "@lwc/engine-dom";
 import CloudObjectModal, { MAX_OPTIONS } from "c/cloudObjectModal";
+import getAvailableObjects from "@salesforce/apex/CloudConnectorAdminController.getAvailableObjects";
+
+jest.mock("@salesforce/apex/CloudConnectorAdminController.getAvailableObjects", () => ({ default: jest.fn() }), {
+    virtual: true
+});
 
 const OBJECTS = [
     { label: "Account", value: "Account" },
@@ -9,12 +14,15 @@ const OBJECTS = [
 ];
 const ACCOUNTS = [{ label: "Google Drive", value: "a3B000000000001AAA" }];
 
-const flush = () => Promise.resolve();
+const flush = () => new Promise((resolve) => process.nextTick(resolve));
 
-function render(props = {}) {
+async function render({ objects = OBJECTS, ...props } = {}) {
+    getAvailableObjects.mockResolvedValue(objects);
     const element = createElement("c-cloud-object-modal", { is: CloudObjectModal });
-    Object.assign(element, { objects: OBJECTS, accounts: ACCOUNTS, configured: [], ...props });
+    Object.assign(element, { accounts: ACCOUNTS, configured: [], ...props });
     document.body.appendChild(element);
+    await flush();
+    await flush();
     const closed = jest.fn();
     element.addEventListener("close", (event) => closed(event.detail.result));
     stubValidity(element);
@@ -49,17 +57,18 @@ describe("c-cloud-object-modal", () => {
         while (document.body.firstChild) {
             document.body.removeChild(document.body.firstChild);
         }
+        jest.clearAllMocks();
     });
 
-    it("lists objects that are not configured yet", () => {
-        const { element } = render({ configured: ["lead"] });
+    it("lists objects that are not configured yet", async () => {
+        const { element } = await render({ configured: ["lead"] });
 
         expect(optionValues(element)).toEqual(["Account", "Contact", "Invoice__c"]);
         expect($(element, ".no-matches")).toBeNull();
     });
 
     it("filters by label or API name as the user types", async () => {
-        const { element } = render();
+        const { element } = await render();
 
         await type(element, "invoice__");
         expect(optionValues(element)).toEqual(["Invoice__c"]);
@@ -73,7 +82,7 @@ describe("c-cloud-object-modal", () => {
     });
 
     it("picks an object with a click, clears it and saves the choice", async () => {
-        const { element, closed } = render();
+        const { element, closed } = await render();
 
         $$(element, ".object-option")[1].click();
         await flush();
@@ -93,7 +102,7 @@ describe("c-cloud-object-modal", () => {
     });
 
     it("supports arrow keys and Enter", async () => {
-        const { element } = render();
+        const { element } = await render();
 
         await key(element, "ArrowDown");
         await key(element, "ArrowDown");
@@ -107,7 +116,7 @@ describe("c-cloud-object-modal", () => {
     });
 
     it("selects the only match on Enter", async () => {
-        const { element } = render();
+        const { element } = await render();
 
         await type(element, "acc");
         await key(element, "Enter");
@@ -116,7 +125,7 @@ describe("c-cloud-object-modal", () => {
     });
 
     it("blocks save without an object", async () => {
-        const { element, closed } = render();
+        const { element, closed } = await render();
 
         $(element, ".save-button").click();
         await flush();
@@ -128,17 +137,42 @@ describe("c-cloud-object-modal", () => {
 
     it("caps the list and says there are more", async () => {
         const many = Array.from({ length: MAX_OPTIONS + 5 }, (_, i) => ({ label: `Object ${i}`, value: `Obj${i}__c` }));
-        const { element } = render({ objects: many });
+        const { element } = await render({ objects: many });
         await flush();
 
         expect(optionValues(element)).toHaveLength(MAX_OPTIONS);
         expect($(element, ".more-results")).not.toBeNull();
     });
 
+    it("shows a spinner while loading and the error if loading fails", async () => {
+        let resolve;
+        getAvailableObjects.mockReturnValue(new Promise((done) => (resolve = done)));
+        const element = createElement("c-cloud-object-modal", { is: CloudObjectModal });
+        document.body.appendChild(element);
+        await flush();
+        expect(element.shadowRoot.querySelector(".objects-loading")).not.toBeNull();
+        expect(element.shadowRoot.querySelector(".no-matches")).toBeNull();
+        resolve([{ label: "Account", value: "Account" }]);
+        await flush();
+        await flush();
+        expect(element.shadowRoot.querySelector(".objects-loading")).toBeNull();
+        expect(optionValues(element)).toEqual(["Account"]);
+
+        document.body.removeChild(element);
+        getAvailableObjects.mockRejectedValue({ body: { message: "No access" } });
+        const failed = createElement("c-cloud-object-modal", { is: CloudObjectModal });
+        document.body.appendChild(failed);
+        await flush();
+        await flush();
+        expect(failed.shadowRoot.querySelector(".load-error").textContent.trim()).toBe("No access");
+        expect(failed.shadowRoot.querySelector(".no-matches")).toBeNull();
+    });
+
     it("edits an existing setting without the picker", async () => {
         const setting = { objectApiName: "Lead", objectLabel: "Lead", accountId: ACCOUNTS[0].value, active: false };
-        const { element, closed } = render({ setting });
+        const { element, closed } = await render({ setting });
 
+        expect(getAvailableObjects).not.toHaveBeenCalled();
         expect($(element, ".search-input")).toBeNull();
         expect($(element, ".edit-object").textContent).toBe("Lead (Lead)");
 
@@ -146,8 +180,8 @@ describe("c-cloud-object-modal", () => {
         expect(closed).toHaveBeenCalledWith({ objectApiName: "Lead", accountId: ACCOUNTS[0].value, active: false });
     });
 
-    it("returns nothing on cancel", () => {
-        const { element, closed } = render();
+    it("returns nothing on cancel", async () => {
+        const { element, closed } = await render();
 
         $(element, ".cancel-button").click();
 

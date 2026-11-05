@@ -3,7 +3,6 @@ import CloudObjectSettings from "c/cloudObjectSettings";
 import CloudObjectModal from "c/cloudObjectModal";
 import LightningConfirm from "lightning/confirm";
 import getObjectSettings from "@salesforce/apex/CloudConnectorAdminController.getObjectSettings";
-import getAvailableObjects from "@salesforce/apex/CloudConnectorAdminController.getAvailableObjects";
 import getAccounts from "@salesforce/apex/CloudConnectorAdminController.getAccounts";
 import saveObjectSetting from "@salesforce/apex/CloudConnectorAdminController.saveObjectSetting";
 import removeObjectSetting from "@salesforce/apex/CloudConnectorAdminController.removeObjectSetting";
@@ -20,14 +19,6 @@ jest.mock("@salesforce/apex/CloudConnectorAdminController.saveObjectSetting", ()
 jest.mock("@salesforce/apex/CloudConnectorAdminController.removeObjectSetting", () => ({ default: jest.fn() }), {
     virtual: true
 });
-jest.mock(
-    "@salesforce/apex/CloudConnectorAdminController.getAvailableObjects",
-    () => {
-        const { createApexTestWireAdapter } = require("@salesforce/sfdx-lwc-jest");
-        return { default: createApexTestWireAdapter(jest.fn()) };
-    },
-    { virtual: true }
-);
 jest.mock("c/cloudObjectModal", () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock("lightning/confirm", () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 
@@ -40,10 +31,6 @@ const LEAD = {
     accountName: "Google Drive",
     active: true
 };
-const OBJECTS = [
-    { label: "Account", value: "Account" },
-    { label: "Lead", value: "Lead" }
-];
 
 const flush = () => new Promise((resolve) => process.nextTick(resolve));
 
@@ -53,7 +40,6 @@ async function render({ settings = [LEAD], accounts = [ACCOUNT], canEdit = true 
     const element = createElement("c-cloud-object-settings", { is: CloudObjectSettings });
     element.canEdit = canEdit;
     document.body.appendChild(element);
-    getAvailableObjects.emit(OBJECTS);
     await flush();
     await flush();
     return element;
@@ -111,7 +97,7 @@ describe("c-cloud-object-settings", () => {
         await flush();
 
         const dialog = CloudObjectModal.open.mock.calls[0][0];
-        expect(dialog.objects).toEqual(OBJECTS);
+        expect(dialog.objects).toBeUndefined();
         expect(dialog.accounts).toEqual([{ label: "Google Drive", value: ACCOUNT.id }]);
         expect(JSON.parse(saveObjectSetting.mock.calls[0][0].settingJson)).toEqual({
             objectApiName: "Account",
@@ -153,7 +139,6 @@ describe("c-cloud-object-settings", () => {
         getAccounts.mockResolvedValue([]);
         const element = createElement("c-cloud-object-settings", { is: CloudObjectSettings });
         document.body.appendChild(element);
-        getAvailableObjects.error();
         await flush();
 
         expect(element.shadowRoot.querySelector(".load-error").textContent).toBe("No access");

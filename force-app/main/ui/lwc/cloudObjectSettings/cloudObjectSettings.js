@@ -1,11 +1,10 @@
-import { LightningElement, api, wire } from "lwc";
+import { LightningElement, api } from "lwc";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
 import LightningConfirm from "lightning/confirm";
 import CloudObjectModal from "c/cloudObjectModal";
 import { formatLabel, errorMessage } from "c/cloudConnectorUtils";
 
 import getObjectSettings from "@salesforce/apex/CloudConnectorAdminController.getObjectSettings";
-import getAvailableObjects from "@salesforce/apex/CloudConnectorAdminController.getAvailableObjects";
 import getAccounts from "@salesforce/apex/CloudConnectorAdminController.getAccounts";
 import saveObjectSetting from "@salesforce/apex/CloudConnectorAdminController.saveObjectSetting";
 import removeObjectSetting from "@salesforce/apex/CloudConnectorAdminController.removeObjectSetting";
@@ -45,19 +44,9 @@ export default class CloudObjectSettings extends LightningElement {
 
     settings = [];
     accounts = [];
-    objects = [];
     error;
     isLoading = false;
     isBusy = false;
-
-    @wire(getAvailableObjects)
-    wiredObjects({ data, error }) {
-        if (data) {
-            this.objects = data;
-        } else if (error) {
-            this.error = errorMessage(error);
-        }
-    }
 
     get columns() {
         const columns = [
@@ -139,7 +128,6 @@ export default class CloudObjectSettings extends LightningElement {
     async openEditor(setting) {
         const result = await CloudObjectModal.open({
             size: "small",
-            objects: this.objects,
             accounts: this.accounts,
             configured: this.settings.map((existing) => existing.objectApiName),
             setting

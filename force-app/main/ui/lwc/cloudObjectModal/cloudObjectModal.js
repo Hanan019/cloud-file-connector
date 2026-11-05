@@ -1,5 +1,6 @@
 import { api } from "lwc";
 import LightningModal from "lightning/modal";
+import getAvailableObjects from "@salesforce/apex/CloudConnectorAdminController.getAvailableObjects";
 
 import ADD_OBJECT from "@salesforce/label/c.CFC_Add_Object";
 import EDIT from "@salesforce/label/c.CFC_Edit";
@@ -13,19 +14,19 @@ import CLEAR_SELECTION from "@salesforce/label/c.CFC_Clear_Selection";
 import ACTIVE from "@salesforce/label/c.CFC_Active";
 import SAVE from "@salesforce/label/c.CFC_Save";
 import CANCEL from "@salesforce/label/c.CFC_Cancel";
-import { formatLabel } from "c/cloudConnectorUtils";
+import LOADING from "@salesforce/label/c.CFC_Loading";
+import { errorMessage, formatLabel } from "c/cloudConnectorUtils";
 
 /** Show at most this many matches so the list stays short in orgs with hundreds of objects. */
 export const MAX_OPTIONS = 50;
 
 /**
  * Add/edit dialog for one object setting. The object is picked with one searchable list: typing filters by
- * label or API name, a click (or arrow keys + Enter) selects. Returns { objectApiName, accountId, active }
+ * label or API name, a click (or arrow keys + Enter) selects. The dialog loads the object list itself (cacheable
+ * Apex), so it is never opened with a list that is still loading. Returns { objectApiName, accountId, active }
  * through close(), or undefined on cancel.
  */
 export default class CloudObjectModal extends LightningModal {
-    /** [{ label, value }] objects that support files. */
-    @api objects = [];
     /** [{ label, value }] storage accounts. */
     @api accounts = [];
     /** API names already configured (hidden when adding). */
@@ -42,8 +43,14 @@ export default class CloudObjectModal extends LightningModal {
         clear: CLEAR_SELECTION,
         active: ACTIVE,
         save: SAVE,
-        cancel: CANCEL
+        cancel: CANCEL,
+        loading: LOADING
     };
+
+    /** [{ label, value }] objects that support files, loaded when adding. */
+    objects = [];
+    isLoadingObjects = false;
+    loadError;
 
     searchTerm = "";
     selectedObject;
@@ -51,6 +58,25 @@ export default class CloudObjectModal extends LightningModal {
     activeValue;
     highlightIndex = -1;
     showObjectError = false;
+
+    connectedCallback() {
+        if (!this.isEdit) {
+            this.loadObjects();
+        }
+    }
+
+    async loadObjects() {
+        this.isLoadingObjects = true;
+        try {
+            const data = await getAvailableObjects();
+            // Plain copies: cached Apex results are read-only proxies.
+            this.objects = (data || []).map(({ label, value }) => ({ label, value }));
+        } catch (error) {
+            this.loadError = errorMessage(error);
+        } finally {
+            this.isLoadingObjects = false;
+        }
+    }
 
     get isEdit() {
         return !!this.setting;
@@ -96,7 +122,7 @@ export default class CloudObjectModal extends LightningModal {
     }
 
     get noMatches() {
-        return this.matches.length === 0;
+        return !this.isLoadingObjects && !this.loadError && this.matches.length === 0;
     }
 
     get hasMore() {

@@ -80,6 +80,19 @@
                                             <span class="slds-text-color_weak slds-truncate">{option.value}</span>
                                         </div>
                                     </template>
+                                    <template lwc:if={isLoadingObjects}>
+                                        <div class="slds-is-relative slds-p-around_large objects-loading">
+                                            <lightning-spinner
+                                                size="small"
+                                                alternative-text={labels.loading}
+                                            ></lightning-spinner>
+                                        </div>
+                                    </template>
+                                    <template lwc:if={loadError}>
+                                        <p class="slds-p-around_small slds-text-color_error load-error" role="alert">
+                                            {loadError}
+                                        </p>
+                                    </template>
                                     <template lwc:if={noMatches}>
                                         <p class="slds-p-around_small slds-text-color_weak no-matches">
                                             {labels.noMatches}
