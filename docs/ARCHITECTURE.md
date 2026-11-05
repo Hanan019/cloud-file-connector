@@ -43,7 +43,7 @@ A scheduled retry job (later slice) picks up `Failed` rows below the retry limit
 | Provider port    | `main/core/classes`                   | `IStorageProvider`, `StorageProviderFactory`, DTOs (`StorageFolder`, `StorageFile`), `StorageProviderException` |
 | Provider adapter | `main/providers/google-drive`         | `GoogleDriveProvider`, `GoogleDriveClient` (HTTP), two-step upload (ADR-0005)                                   |
 | UI               | `main/ui`                             | `cloudFileList` LWC, `CloudFileController`                                                                      |
-| Org config       | `unpackaged/cfc-google-drive-auth`    | `CFC_` Auth Provider, External Credential, Named Credential, permission set (no secrets, ADR-0007)              |
+| Org config       | `unpackaged/google-drive-auth`        | Auth Provider, External Credential, Named Credential, permission set (no secrets, ADR-0007)                     |
 
 ### Provider port
 
@@ -75,7 +75,7 @@ and renaming a record doesn't create a second folder. `Record_Id__c` (unique), `
 `External_Folder_Id__c`, `Path__c`.
 
 **Cloud_Connector_Setting__mdt** (record `Default`) — `Active__c`, `Provider__c`,
-`Named_Credential__c` (`CFC_Google_Drive`), `Root_Folder_Id__c`, `Delay_Minutes__c` (default 0), `Max_File_Size_MB__c`
+`Named_Credential__c` (`Google_Drive`), `Root_Folder_Id__c`, `Delay_Minutes__c` (default 0), `Max_File_Size_MB__c`
 (default 10), `Enabled_Objects__c` (`Lead,Contact`), `Delete_After_Verify__c`, `Share_With_Link__c` (default on),
 `Max_Attempts__c`.
 
@@ -95,14 +95,14 @@ and renaming a record doesn't create a second folder. `Record_Id__c` (unique), `
 - UI controller and LWC query in user mode; users see only `Cloud_File__c` rows they can access.
 - Packaged permission sets: `Cloud_File_Connector_Admin` (full data + settings access) and
   `Cloud_File_Connector_User` (read `Cloud_File__c`).
-- Per-org permission set `CFC_Google_Drive_Access` (in `unpackaged/`) grants principal access to
-  `CFC_Google_Drive_EC-IntegrationUser`. Every user who uploads to an enabled object needs it, because the
+- Per-org permission set `Cloud_Connector_Admin` (in `unpackaged/`) grants principal access to
+  `Google_Drive_EC-IntegrationUser`. Every user who uploads to an enabled object needs it, because the
   transfer job runs as the uploading user. It can't be packaged because the External Credential isn't.
 - `Cloud_File__c` / `Cloud_Folder__c` org-wide default is Public Read Only. The LWC filters by parent record.
   Matching the parent record's sharing exactly is a later hardening item.
 - Drive sharing for previews: view-only "anyone with the link" per file, switchable with `Share_With_Link__c`
   (ADR-0008). Links can be forwarded; orgs that need tighter control turn it off.
-- Integration assets are dedicated to this app (`CFC_` prefix) and never shared with other integrations (ADR-0007).
+- Integration assets are dedicated to this app and never shared with other integrations (ADR-0007).
 
 ## 7. Decisions
 

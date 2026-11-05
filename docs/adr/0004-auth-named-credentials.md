@@ -1,6 +1,6 @@
 # ADR-0004: Auth through Named Credential + External Credential (named principal)
 
-Date: 2026-11-05 · Status: Accepted · Asset names superseded by ADR-0007 (`CFC_` prefix)
+Date: 2026-11-05 · Status: Accepted · See ADR-0007 (dedicated assets)
 
 ## Context
 
@@ -20,4 +20,4 @@ The job runs as an integration identity, not as each user. Tokens must refresh w
 ## Consequences
 
 - Each subscriber org needs a one-time setup (≈ 15 min), which we document step by step.
-- The job's running user needs principal access via a permission set (now `CFC_Google_Drive_Access`, ADR-0007).
+- The job's running user needs principal access via a permission set `Cloud_Connector_Admin` — every user who uploads files, because the job runs as the uploader (ADR-0008).

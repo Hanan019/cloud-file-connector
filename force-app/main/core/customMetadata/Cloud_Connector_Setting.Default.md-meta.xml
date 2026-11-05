@@ -9,7 +9,7 @@
     <values><field>Active__c</field><value xsi:type="xsd:boolean">false</value></values>
     <values><field>Delete_After_Verify__c</field><value xsi:type="xsd:boolean">true</value></values>
     <values><field>Provider__c</field><value xsi:type="xsd:string">Google_Drive</value></values>
-    <values><field>Named_Credential__c</field><value xsi:type="xsd:string">CFC_Google_Drive</value></values>
+    <values><field>Named_Credential__c</field><value xsi:type="xsd:string">Google_Drive</value></values>
     <values><field>Root_Folder_Id__c</field><value xsi:nil="true" /></values>
     <values><field>Enabled_Objects__c</field><value xsi:type="xsd:string">Lead,Contact</value></values>
     <values><field>Delay_Minutes__c</field><value xsi:type="xsd:double">0.0</value></values>
