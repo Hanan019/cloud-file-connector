@@ -1,0 +1,40 @@
+{
+  "name": "cloud-file-connector",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Salesforce to cloud storage file connector (Google Drive first, SharePoint later).",
+  "scripts": {
+    "lint": "eslint \"force-app/**/lwc/**/*.js\"",
+    "test": "npm run test:unit",
+    "test:unit": "sfdx-lwc-jest --passWithNoTests",
+    "test:unit:coverage": "sfdx-lwc-jest --coverage --passWithNoTests",
+    "test:apex": "sf apex run test --target-org MySDO --test-level RunLocalTests --code-coverage --result-format human --wait 20",
+    "deploy": "sf project deploy start --source-dir force-app --target-org MySDO",
+    "smoke": "sf apex run --target-org MySDO --file scripts/apex/smoke-test-drive.apex",
+    "prettier": "prettier --write \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
+    "prettier:verify": "prettier --check \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
+    "prepare": "husky || true"
+  },
+  "devDependencies": {
+    "@lwc/eslint-plugin-lwc": "^3.1.0",
+    "@prettier/plugin-xml": "^3.4.1",
+    "@salesforce/eslint-config-lwc": "^4.0.0",
+    "@salesforce/eslint-plugin-lightning": "^2.0.0",
+    "@salesforce/sfdx-lwc-jest": "^7.0.2",
+    "eslint": "^9.29.0",
+    "eslint-plugin-import": "^2.31.0",
+    "eslint-plugin-jest": "^28.14.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.1.2",
+    "prettier": "^3.5.3",
+    "prettier-plugin-apex": "^2.2.6"
+  },
+  "lint-staged": {
+    "**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}": [
+      "prettier --write"
+    ],
+    "force-app/**/lwc/**/*.js": [
+      "eslint"
+    ]
+  }
+}

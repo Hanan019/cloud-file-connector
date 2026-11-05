@@ -1,0 +1,20 @@
+{
+  "packageDirectories": [
+    {
+      "path": "force-app",
+      "default": true,
+      "package": "CloudFileConnector",
+      "versionName": "Google Drive MVP",
+      "versionNumber": "0.1.0.NEXT",
+      "versionDescription": "Moves Lead/Contact files from Salesforce to cloud storage."
+    },
+    {
+      "path": "unpackaged"
+    }
+  ],
+  "name": "cloud-file-connector",
+  "namespace": "",
+  "sfdcLoginUrl": "https://login.salesforce.com",
+  "sourceApiVersion": "65.0",
+  "packageAliases": {}
+}

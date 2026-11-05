@@ -1,0 +1,33 @@
+# Salesforce CLI
+.sf/
+.sfdx/
+.localdevserver/
+deploy-options.json
+
+# Debug metadata pulls (may contain consumer keys) - never commit
+.debug/
+
+# Secrets
+.env
+*.key
+*.pem
+**/authproviders/*.authprovider-meta.xml.local
+
+# LWC
+**/lwc/jsconfig.json
+coverage/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Logs
+logs
+*.log
+
+# Editor / OS
+.pmdCache
+.eslintcache
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini

@@ -1,0 +1,10 @@
+{
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.sfdx": true,
+    "**/.sf": true,
+    "**/.debug": true
+  },
+  "salesforcedx-vscode-core.show-cli-success-msg": false,
+  "editor.formatOnSave": true
+}

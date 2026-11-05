@@ -1,0 +1,7 @@
+**/staticresources/**
+.localdevserver
+.sfdx
+.sf
+.debug
+coverage
+node_modules

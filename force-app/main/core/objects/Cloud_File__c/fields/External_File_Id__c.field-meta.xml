@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>External_File_Id__c</fullName><description>File id in the storage provider.</description><externalId>true</externalId><label>External File Id</label><length>255</length><required>false</required><type>Text</type><unique>true</unique><caseSensitive>true</caseSensitive></CustomField>

@@ -1,0 +1,93 @@
+# Architecture — Cloud File Connector
+
+Status: v0.1 (2026-11-05). Google Drive MVP. SharePoint later. Target: 2GP managed package.
+
+## 1. Goal
+Reduce Salesforce file storage by moving files attached to **Lead** and **Contact** records to cloud
+storage, while users can still find and preview them from the record page.
+
+## 2. End-to-end flow
+```
+User attaches file to Lead/Contact
+        │
+        ▼
+ContentDocumentLink (after insert) ──► ContentDocumentLinkTriggerHandler
+        │   filter: parent is an enabled object, file under size cap
+        ▼
+Cloud_File__c (Status = Pending)  +  System.enqueueJob(FileTransferQueueable, delay ≥ 2 min)
+        │
+        ▼
+FileTransferQueueable (Database.AllowsCallouts) — one file per execution, chains itself
+        │  1. resolve folder  <Object>/<Name> - <Id>   (cached in Cloud_Folder__c)
+        │  2. upload via IStorageProvider
+        │  3. verify: provider size == ContentSize AND provider MD5 == ContentVersion.Checksum
+        │  4. delete ContentDocument (only if verified and setting allows)
+        │  5. Cloud_File__c → Status = Moved, External_File_Id__c, Web_Url__c
+        ▼
+cloudFileList LWC on the record page → link + in-Salesforce preview
+```
+Failures set `Status = Failed`, store the error, and increase `Attempts__c`. The Salesforce file is kept.
+A scheduled retry job (later slice) picks up `Failed` rows below the retry limit.
+
+## 3. Layers
+| Layer | Folder | Main pieces |
+|---|---|---|
+| Domain / data | `main/core/objects`, `customMetadata` | `Cloud_File__c`, `Cloud_Folder__c`, `Cloud_Connector_Setting__mdt` |
+| Trigger | `main/core/triggers` | `ContentDocumentLinkTrigger` → `ContentDocumentLinkTriggerHandler` |
+| Service | `main/core/classes` | `FileTransferService` (orchestrates steps 1–5), `FileTransferQueueable`, `CloudConnectorSettings`, `FolderPathBuilder` |
+| Provider port | `main/core/classes` | `IStorageProvider`, `StorageProviderFactory`, DTOs (`StorageFolder`, `StorageFile`) |
+| Provider adapter | `main/providers/google-drive` | `GoogleDriveProvider`, `GoogleDriveClient` (HTTP), multipart builder |
+| UI | `main/ui` | `cloudFileList` LWC, `CloudFileController` |
+| Org config | `unpackaged/` | Auth Provider, External Credential, Named Credential (no secrets) |
+
+### Provider port
+```apex
+public interface IStorageProvider {
+    StorageFolder ensureFolder(String parentFolderId, String name);   // find or create
+    StorageFile upload(String folderId, String fileName, String mimeType, Blob body);
+    StorageFile getFile(String externalFileId);                       // size + md5 for verify
+    void deleteFile(String externalFileId);                           // rollback / cleanup
+    String getPreviewUrl(String externalFileId);
+}
+```
+`StorageProviderFactory` picks the adapter from `Cloud_Connector_Setting__mdt.Provider__c`.
+Adding SharePoint = one new folder `providers/sharepoint` + one factory entry. Core does not change.
+
+## 4. Data model
+**Cloud_File__c** — one row per moved file.
+`Lead__c`, `Contact__c` (lookups), `Parent_Record_Id__c`, `File_Name__c`, `File_Extension__c`,
+`Size_Bytes__c`, `MD5_Checksum__c`, `Provider__c`, `External_File_Id__c` (External ID, unique),
+`External_Folder_Id__c`, `Web_Url__c`, `Mime_Type__c`, `Status__c` (Pending, In_Progress, Moved, Failed, Skipped),
+`Error_Message__c`, `Attempts__c`, `Source_Content_Document_Id__c`, `Source_Content_Version_Id__c`, `Moved_On__c`.
+`Provider__c` on both objects uses the global value set `Cloud_Storage_Provider`.
+
+**Cloud_Folder__c** — caches the provider folder per record so we don't search Drive every time
+and renaming a record doesn't create a second folder. `Record_Id__c` (unique), `Provider__c`,
+`External_Folder_Id__c`, `Path__c`.
+
+**Cloud_Connector_Setting__mdt** (record `Default`) — `Active__c`, `Provider__c`,
+`Named_Credential__c`, `Root_Folder_Id__c`, `Delay_Minutes__c` (default 2), `Max_File_Size_MB__c`
+(default 10), `Enabled_Objects__c` (`Lead,Contact`), `Delete_After_Verify__c`, `Max_Attempts__c`.
+
+## 5. Key constraints
+| Constraint | Impact | Decision |
+|---|---|---|
+| Async Apex heap 12 MB; callout body ≤ 12 MB | Files larger than ~10 MB can't be moved by Apex alone | Size cap in settings; bigger files → `Skipped` (ADR-0003) |
+| 100 callouts / transaction, 120 s total | Many files at once | One file per Queueable run, chained |
+| `drive.file` scope | App sees only files it created | Good least-privilege; root folder created by the app |
+| `System.enqueueJob` delay max 10 min | — | Delay from settings, clamped 0–10 |
+| Managed package can't ship secrets | Auth setup per org | `unpackaged/` + setup guide (ADR-0004) |
+
+## 6. Security
+- Transfer job runs in system context (it must read/delete any user's file); documented exception.
+- UI controller and LWC query in user mode; users see only `Cloud_File__c` rows they can access.
+- Packaged permission sets: `Cloud_File_Connector_Admin` (full data + settings access) and
+  `Cloud_File_Connector_User` (read `Cloud_File__c`).
+- Per-org permission set `Cloud_Connector_Admin` (in `unpackaged/`) grants principal access to
+  `Google_Drive_EC-IntegrationUser`. It can't be packaged because the External Credential isn't.
+- `Cloud_File__c` / `Cloud_Folder__c` org-wide default is Public Read Only. The LWC filters by parent record.
+  Matching the parent record's sharing exactly is a later hardening item.
+- Drive sharing for previews: open question — see ROADMAP §Open questions.
+
+## 7. Decisions
+See `docs/adr/`. Each important choice gets a short ADR.
