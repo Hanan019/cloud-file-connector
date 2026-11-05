@@ -1,6 +1,6 @@
 # Architecture — Cloud File Connector
 
-Status: v0.2 (2026-11-05). Google Drive MVP. SharePoint later. Target: 2GP managed package.
+Status: v0.3 (2026-11-05). Google Drive MVP. SharePoint later. Target: 2GP managed package.
 
 ## 1. Goal
 
@@ -35,15 +35,16 @@ A scheduled retry job (later slice) picks up `Failed` rows below the retry limit
 
 ## 3. Layers
 
-| Layer            | Folder                                | Main pieces                                                                                                     |
-| ---------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Domain / data    | `main/core/objects`, `customMetadata` | `Cloud_File__c`, `Cloud_Folder__c`, `Cloud_Connector_Setting__mdt`                                              |
-| Trigger          | `main/core/triggers`                  | `ContentDocumentLinkTrigger` → `ContentDocumentLinkTriggerHandler`                                              |
-| Service          | `main/core/classes`                   | `FileTransferService` (orchestrates steps 1–6), `FileTransferQueueable`, `CloudConnectorSettings`, `MimeTypes`  |
-| Provider port    | `main/core/classes`                   | `IStorageProvider`, `StorageProviderFactory`, DTOs (`StorageFolder`, `StorageFile`), `StorageProviderException` |
-| Provider adapter | `main/providers/google-drive`         | `GoogleDriveProvider`, `GoogleDriveClient` (HTTP), two-step upload (ADR-0005)                                   |
-| UI               | `main/ui`                             | `cloudFileList` LWC (upload, list, in-Salesforce preview), `CloudFileController`, Custom Labels                 |
-| Org config       | `unpackaged/google-drive-auth`        | Auth Provider, External Credential, Named Credential, permission set (no secrets, ADR-0007)                     |
+| Layer            | Folder                                | Main pieces                                                                                                                           |
+| ---------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain / data    | `main/core/objects`, `customMetadata` | `Cloud_File__c`, `Cloud_Folder__c`, `Cloud_Connector_Setting__mdt`                                                                    |
+| Trigger          | `main/core/triggers`                  | `ContentDocumentLinkTrigger` → `ContentDocumentLinkTriggerHandler`                                                                    |
+| Service          | `main/core/classes`                   | `FileTransferService` (orchestrates steps 1–6), `FileTransferQueueable`, `CloudConnectorSettings`, `MimeTypes`                        |
+| Provider port    | `main/core/classes`                   | `IStorageProvider`, `StorageProviderFactory`, DTOs (`StorageFolder`, `StorageFile`), `StorageProviderException`                       |
+| Provider adapter | `main/providers/google-drive`         | `GoogleDriveProvider`, `GoogleDriveClient` (HTTP), two-step upload (ADR-0005)                                                         |
+| UI               | `main/ui`                             | `cloudFileList` LWC (upload, list, in-Salesforce preview), `CloudFileController`, Custom Labels                                       |
+| Admin app        | `main/ui`, `main/core/classes`        | App `Cloud_Connector`, `cloudConnectorSettings` LWC, `CloudConnectorAdminController`, `ConnectorSettingsService`, `CredentialService` |
+| Org config       | `unpackaged/google-drive-auth`        | Auth Provider, External Credential, Named Credential, permission set (no secrets, ADR-0007)                                           |
 
 ### Provider port
 
@@ -55,6 +56,7 @@ public interface IStorageProvider {
   void deleteFile(String externalFileId); // rollback / cleanup
   void shareWithLink(String externalFileId); // view-only link for previews
   String getPreviewUrl(String externalFileId); // embeddable preview
+  StorageAccount getAccount(); // signed-in account + quota ("Test connection")
 }
 ```
 
@@ -71,6 +73,31 @@ Adding SharePoint = one new folder `providers/sharepoint` + one factory entry. C
   the provider folder because it is provider-specific.
 - All text comes from Custom Labels `CFC_*`. Users need `Cloud_File_Connector_User` (object, fields, class).
 - Pending rows already carry file name and size (set when the row is created).
+
+### Cloud Connector app (admin)
+
+Lightning app `Cloud_Connector` (App Launcher) with tabs **Settings**, **Cloud Files**, **Cloud Folders**.
+The Settings tab (`cloudConnectorSettings`) has two cards:
+
+```
+Settings card                                   Storage accounts card
+  getSettings ─► ConnectorSettingsService.read     getConnection ─► CredentialService.describe
+  Save ─► validate ─► ISettingsDeployer              └─ ICredentialGateway → ConnectApi.NamedCredentials
+          └─ MetadataSettingsDeployer                    (principals + Configured / NotConfigured)
+             (Apex Metadata API, async job)          Connect ─► getOAuthCredentialAuthUrl(returnUrl = Settings tab)
+  tab reads settings back every 2 s                          └─ window.open(url, '_self') → provider sign-in → back
+  until they match (max 15) → "Saved"               Test connection ─► IStorageProvider.getAccount()
+```
+
+- **Settings flow (ADR-0009):** values stay in `Cloud_Connector_Setting__mdt` "Default". Save validates in Apex,
+  then deploys the record through the Apex Metadata API. The tab confirms by reading the values back; if they
+  don't appear in ~30 s it warns and points to Setup → Deployment Status.
+- **Connect flow (ADR-0010):** the table lists the principals of the External Credentials behind the configured
+  Named Credential. Connect/Reconnect opens the OAuth sign-in and returns to the Settings tab. Test connection
+  shows the signed-in account and storage used.
+- Saving and Connect need the custom permission `Cloud_Connector_Manage_Settings` (in
+  `Cloud_File_Connector_Admin`); others see the tab read-only. `ISettingsDeployer` and `ICredentialGateway`
+  exist so tests can replace the Metadata API and ConnectApi, which don't run in Apex tests.
 
 ## 4. Data model
 
@@ -104,8 +131,9 @@ and renaming a record doesn't create a second folder. `Record_Id__c` (unique), `
 
 - Transfer job runs in system context (it must read/delete any user's file); documented exception.
 - UI controller and LWC query in user mode; users see only `Cloud_File__c` rows they can access.
-- Packaged permission sets: `Cloud_File_Connector_Admin` (full data + settings access) and
-  `Cloud_File_Connector_User` (read `Cloud_File__c`).
+- Packaged permission sets: `Cloud_File_Connector_Admin` (full data + settings access, custom permission
+  `Cloud_Connector_Manage_Settings`) and `Cloud_File_Connector_User` (read `Cloud_File__c`).
+- Settings changes and account sign-in from the app are checked in Apex against `Cloud_Connector_Manage_Settings`.
 - Per-org permission set `Cloud_Connector_Admin` (in `unpackaged/`) grants principal access to
   `Google_Drive_EC-IntegrationUser`. Every user who uploads to an enabled object needs it, because the
   transfer job runs as the uploading user. It can't be packaged because the External Credential isn't.
@@ -118,4 +146,5 @@ and renaming a record doesn't create a second folder. `Record_Id__c` (unique), `
 ## 7. Decisions
 
 See `docs/adr/`. Each important choice gets a short ADR. Transfer safety: ADR-0006. Dedicated assets: ADR-0007.
-Immediate transfer and link sharing: ADR-0008.
+Immediate transfer and link sharing: ADR-0008. Settings in the app: ADR-0009. Connect accounts: ADR-0010.
+Packaging steps: `docs/PACKAGING.md`.

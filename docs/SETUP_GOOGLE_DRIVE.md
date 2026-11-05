@@ -67,13 +67,21 @@ Or create them in Setup → Named Credentials:
 1. Assign `Cloud_Connector_Admin` and `Cloud_File_Connector_Admin` to the admin. Assign
    `Cloud_Connector_Admin` to **every user who uploads files** to enabled objects: the transfer job runs
    as the uploading user.
-2. External Credential `Google_Drive_EC` → Principals → `IntegrationUser` → **Authenticate** → sign in
-   with the integration Google account that will own the files.
-3. Status should show **Configured**.
+2. App Launcher → **Cloud Connector** → **Settings** → Storage accounts → `IntegrationUser` → **Connect**
+   → sign in with the integration Google account that will own the files. You come back to the Settings tab.
+   (Same as Setup → Named Credentials → External Credential `Google_Drive_EC` → Principals → **Authenticate**.)
+3. Status should show **Connected**. Click **Test connection**: it shows the Google account and storage used.
+
+The Auth Provider (step 2) must still be created in Setup: its client secret can't be entered in the app.
 
 ## 5. Settings
 
-Setup → Custom Metadata Types → Cloud Connector Setting → `Default`:
+App Launcher → **Cloud Connector** → **Settings** (needs `Cloud_File_Connector_Admin`; others see it read-only).
+Save takes a few seconds; the tab shows "Saved" when the new values are live (ADR-0009). Setup → Custom
+Metadata Types → Cloud Connector Setting → `Default` still works.
+
+In an org that installed the managed package (before security review), first turn on Setup → Apex Settings →
+**Deploy Metadata from Non-Certified Package Versions via Apex**, or Save shows a warning.
 
 | Field                 | Recommended                                  |
 | --------------------- | -------------------------------------------- |
@@ -85,8 +93,9 @@ Setup → Custom Metadata Types → Cloud Connector Setting → `Default`:
 
 ## 6. Verify
 
-1. `npm run smoke` → expect `SMOKE Google_Drive 200` with the integration Google user.
-2. `npm run smoke:upload` → expect `UPLOAD OK verified=true` and a link that opens in a private window.
+1. Settings tab → **Test connection** → "Connected as <integration account>".
+2. `npm run smoke` → expect `SMOKE Google_Drive 200` with the integration Google user.
+3. `npm run smoke:upload` → expect `UPLOAD OK verified=true` and a link that opens in a private window.
 
 ## Troubleshooting
 
@@ -98,4 +107,6 @@ Setup → Custom Metadata Types → Cloud Connector Setting → `Default`:
 | 401 on callouts                               | Principal not authenticated or refresh token missing — revoke the app at myaccount.google.com → Security → Third-party connections and authenticate again |
 | 403 `accessNotConfigured`                     | Drive API not enabled in the new Google project                                                                                                           |
 | "no principal access"                         | Running user lacks `Cloud_Connector_Admin`                                                                                                                |
+| Settings tab: "Still saving…" warning         | Check Setup → Deployment Status. In package installs, enable the Apex Settings option in step 5                                                           |
+| Settings tab is read-only / Connect disabled  | User lacks `Cloud_File_Connector_Admin` (custom permission `Cloud_Connector_Manage_Settings`)                                                             |
 | Transfers fail with "sharing the link failed" | The Google Workspace admin blocks sharing outside the domain. Allow it for this account, or turn `Share_With_Link__c` off                                 |

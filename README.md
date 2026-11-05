@@ -8,6 +8,7 @@ the record. Built to become a 2GP managed package.
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Decisions: [docs/adr/](docs/adr/)
 - Google Drive setup: [docs/SETUP_GOOGLE_DRIVE.md](docs/SETUP_GOOGLE_DRIVE.md)
+- Packaging (2GP managed): [docs/PACKAGING.md](docs/PACKAGING.md)
 - Coding rules: [CLAUDE.md](CLAUDE.md)
 
 ## Quick start
@@ -19,6 +20,12 @@ npm run smoke                           # expect SMOKE Google_Drive 200 (after d
 npm run deploy                          # deploy force-app
 npm run test:apex                       # Apex tests
 ```
+
+## Admin app
+
+App Launcher → **Cloud Connector**: Settings (edit switches, connect the storage account, test the
+connection), Cloud Files and Cloud Folders. Admins need the `Cloud_File_Connector_Admin` permission set.
+See ADR-0009 and ADR-0010.
 
 ## Layout
 
