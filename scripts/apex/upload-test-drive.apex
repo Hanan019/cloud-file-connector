@@ -14,7 +14,9 @@ StorageFile uploaded = provider.upload(folder.id, 'smoke-' + System.now().getTim
 StorageFile stored = provider.getFile(uploaded.id);
 Boolean verified = stored.matches(body.size(), md5);
 
-System.debug('UPLOAD OK verified=' + verified + ' folder=' + folder.id + ' file=' + stored.id + ' size=' + stored.sizeBytes);
+System.debug(
+    'UPLOAD OK verified=' + verified + ' folder=' + folder.id + ' file=' + stored.id + ' size=' + stored.sizeBytes
+);
 System.debug('LINK ' + stored.webUrl);
 System.debug('PREVIEW ' + provider.getPreviewUrl(stored.id));
 

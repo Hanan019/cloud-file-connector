@@ -1,0 +1,316 @@
+/**
+ * Moves one Salesforce file to cloud storage: folder → upload → verify (size + MD5) → record → delete.
+ *
+ * Runs WITHOUT SHARING on purpose: the transfer job must read and delete files owned by any user,
+ * whoever attached them (documented exception, ARCHITECTURE §6).
+ *
+ * Apex forbids callouts after uncommitted DML, so all provider calls happen first and all DML last.
+ * The Salesforce file is deleted only after the upload is verified AND the Cloud_File__c row is saved
+ * (CLAUDE.md rule 9).
+ */
+public without sharing class FileTransferService {
+    public static final String STATUS_PENDING = 'Pending';
+    public static final String STATUS_MOVED = 'Moved';
+    public static final String STATUS_FAILED = 'Failed';
+    public static final String STATUS_SKIPPED = 'Skipped';
+
+    private static final Integer MAX_ERROR_LENGTH = 32000;
+    private static final Integer MAX_FOLDER_NAME = 200;
+    private static final Long BYTES_PER_MB = 1024 * 1024;
+
+    private Cloud_Connector_Setting__mdt setting;
+    private IStorageProvider provider;
+
+    /** Folders found or created during this run; saved to the Cloud_Folder__c cache at the end. */
+    private List<Cloud_Folder__c> foldersToCache = new List<Cloud_Folder__c>();
+    private Id documentToDelete;
+
+    /**
+     * Creates Pending Cloud_File__c rows, one per file → parent record.
+     * Called by the ContentDocumentLink trigger handler (slice 4) and by scripts.
+     */
+    public static List<Cloud_File__c> createPendingRecords(Map<Id, Id> parentIdByDocumentId) {
+        Cloud_Connector_Setting__mdt setting = CloudConnectorSettings.get();
+        List<Cloud_File__c> rows = new List<Cloud_File__c>();
+        for (Id documentId : parentIdByDocumentId.keySet()) {
+            Id parentId = parentIdByDocumentId.get(documentId);
+            Cloud_File__c row = new Cloud_File__c(
+                Status__c = STATUS_PENDING,
+                Attempts__c = 0,
+                Provider__c = setting.Provider__c,
+                Parent_Record_Id__c = parentId,
+                Source_Content_Document_Id__c = documentId
+            );
+            SObjectType parentType = parentId.getSObjectType();
+            if (parentType == Lead.SObjectType) {
+                row.Lead__c = parentId;
+            } else if (parentType == Contact.SObjectType) {
+                row.Contact__c = parentId;
+            }
+            rows.add(row);
+        }
+        insert rows;
+        return rows;
+    }
+
+    /**
+     * Transfers one Cloud_File__c. Never throws for transfer problems: the outcome is written to the row
+     * (Moved, Failed or Skipped). Returns the updated row, or null if it doesn't exist.
+     */
+    public Cloud_File__c transfer(Id cloudFileId) {
+        List<Cloud_File__c> rows = [
+            SELECT Id, Status__c, Attempts__c, Parent_Record_Id__c, Source_Content_Document_Id__c, Provider__c
+            FROM Cloud_File__c
+            WHERE Id = :cloudFileId
+            LIMIT 1
+        ];
+        if (rows.isEmpty()) {
+            return null;
+        }
+        Cloud_File__c cloudFile = rows[0];
+
+        try {
+            setting = CloudConnectorSettings.get();
+            if (!canProcess(cloudFile)) {
+                return cloudFile;
+            }
+            cloudFile.Attempts__c = (cloudFile.Attempts__c == null ? 0 : cloudFile.Attempts__c) + 1;
+            provider = StorageProviderFactory.create(setting);
+            moveFile(cloudFile);
+        } catch (Exception e) {
+            setOutcome(cloudFile, STATUS_FAILED, e.getMessage());
+        }
+
+        saveResults(cloudFile);
+        return cloudFile;
+    }
+
+    private Boolean canProcess(Cloud_File__c cloudFile) {
+        Boolean retryable = cloudFile.Status__c == STATUS_PENDING || cloudFile.Status__c == STATUS_FAILED;
+        Decimal attempts = cloudFile.Attempts__c == null ? 0 : cloudFile.Attempts__c;
+        Boolean underLimit = setting.Max_Attempts__c == null || attempts < setting.Max_Attempts__c;
+        return retryable && underLimit;
+    }
+
+    /** Callout phase. Fills the row in memory; no DML here. */
+    private void moveFile(Cloud_File__c cloudFile) {
+        cloudFile.Provider__c = setting.Provider__c;
+        Id parentId = (Id) cloudFile.Parent_Record_Id__c;
+        String objectName = parentId.getSObjectType().getDescribe().getName();
+
+        if (!enabledObjects().contains(objectName.toLowerCase())) {
+            setOutcome(cloudFile, STATUS_SKIPPED, 'Object ' + objectName + ' is not in Enabled_Objects__c.');
+            return;
+        }
+
+        List<ContentVersion> versions = [
+            SELECT Id, Title, FileExtension, ContentSize, Checksum, ContentDocumentId
+            FROM ContentVersion
+            WHERE ContentDocumentId = :cloudFile.Source_Content_Document_Id__c AND IsLatest = TRUE
+            LIMIT 1
+        ];
+        if (versions.isEmpty()) {
+            setOutcome(cloudFile, STATUS_SKIPPED, 'The Salesforce file no longer exists.');
+            return;
+        }
+        ContentVersion version = versions[0];
+        String fileName = fileName(version);
+        String mimeType = MimeTypes.forExtension(version.FileExtension);
+        cloudFile.Source_Content_Version_Id__c = version.Id;
+        cloudFile.File_Name__c = fileName.left(255);
+        cloudFile.File_Extension__c = version.FileExtension == null ? null : version.FileExtension.left(40);
+        cloudFile.Mime_Type__c = mimeType;
+        cloudFile.Size_Bytes__c = version.ContentSize;
+        cloudFile.MD5_Checksum__c = version.Checksum;
+
+        Decimal maxMb = setting.Max_File_Size_MB__c == null ? 10 : setting.Max_File_Size_MB__c;
+        if (version.ContentSize > maxMb * BYTES_PER_MB) {
+            setOutcome(cloudFile, STATUS_SKIPPED, 'File is larger than ' + maxMb + ' MB (ADR-0003).');
+            return;
+        }
+        if (isLinkedElsewhere(version.ContentDocumentId, parentId)) {
+            setOutcome(
+                cloudFile,
+                STATUS_SKIPPED,
+                'File is also linked to other records or libraries, so it stays in Salesforce.'
+            );
+            return;
+        }
+
+        String folderId = resolveRecordFolder(parentId, objectName);
+        StorageFile stored = upload(version.Id, folderId, fileName, mimeType);
+        if (stored.sizeBytes == null || String.isBlank(stored.md5)) {
+            stored = provider.getFile(stored.id);
+        }
+
+        if (!stored.matches(version.ContentSize, version.Checksum)) {
+            deleteQuietly(stored.id);
+            setOutcome(
+                cloudFile,
+                STATUS_FAILED,
+                'Verification failed. Expected size ' +
+                    version.ContentSize +
+                    ' and MD5 ' +
+                    version.Checksum +
+                    ', provider has size ' +
+                    stored.sizeBytes +
+                    ' and MD5 ' +
+                    stored.md5 +
+                    '. The uploaded copy was removed.'
+            );
+            return;
+        }
+
+        cloudFile.External_File_Id__c = stored.id;
+        cloudFile.External_Folder_Id__c = folderId;
+        cloudFile.Web_Url__c = stored.webUrl;
+        cloudFile.Moved_On__c = System.now();
+        setOutcome(cloudFile, STATUS_MOVED, null);
+        if (setting.Delete_After_Verify__c == true) {
+            documentToDelete = version.ContentDocumentId;
+        }
+    }
+
+    /** Loads the file body in its own query so it is the only large value in heap. */
+    private StorageFile upload(Id versionId, String folderId, String fileName, String mimeType) {
+        Blob body = [SELECT VersionData FROM ContentVersion WHERE Id = :versionId].VersionData;
+        return provider.upload(folderId, fileName, mimeType, body);
+    }
+
+    /**
+     * True when the file is shared with anything besides the parent record and users
+     * (every file has a link to its owner). Deleting it would remove it there too.
+     */
+    private static Boolean isLinkedElsewhere(Id documentId, Id parentId) {
+        for (ContentDocumentLink link : [
+            SELECT LinkedEntityId
+            FROM ContentDocumentLink
+            WHERE ContentDocumentId = :documentId
+        ]) {
+            Boolean isUser = link.LinkedEntityId.getSObjectType() == User.SObjectType;
+            if (!isUser && link.LinkedEntityId != parentId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Folder layout: <root>/<Object API name>/<Record name> - <Record Id>.
+     * Both levels are cached in Cloud_Folder__c (object folders keyed by the object API name),
+     * so renaming a record doesn't create a second folder and we don't search the provider every time.
+     */
+    private String resolveRecordFolder(Id parentId, String objectName) {
+        Map<String, Cloud_Folder__c> cache = new Map<String, Cloud_Folder__c>();
+        for (Cloud_Folder__c folder : [
+            SELECT Id, Record_Id__c, Provider__c, External_Folder_Id__c
+            FROM Cloud_Folder__c
+            WHERE Record_Id__c IN :new List<String>{ objectName, parentId }
+        ]) {
+            if (folder.Provider__c == setting.Provider__c && String.isNotBlank(folder.External_Folder_Id__c)) {
+                cache.put(folder.Record_Id__c, folder);
+            }
+        }
+
+        String objectFolderId;
+        if (cache.containsKey(objectName)) {
+            objectFolderId = cache.get(objectName).External_Folder_Id__c;
+        } else {
+            objectFolderId = provider.ensureFolder(setting.Root_Folder_Id__c, objectName).id;
+            cacheFolder(objectName, objectName, objectFolderId, objectName);
+        }
+
+        if (cache.containsKey(parentId)) {
+            return cache.get(parentId).External_Folder_Id__c;
+        }
+        String recordFolderName = recordFolderName(parentId, objectName);
+        String recordFolderId = provider.ensureFolder(objectFolderId, recordFolderName).id;
+        cacheFolder(parentId, objectName, recordFolderId, objectName + '/' + recordFolderName);
+        return recordFolderId;
+    }
+
+    private void cacheFolder(String key, String objectName, String externalId, String path) {
+        foldersToCache.add(
+            new Cloud_Folder__c(
+                Record_Id__c = key,
+                Object_Name__c = objectName,
+                Provider__c = setting.Provider__c,
+                External_Folder_Id__c = externalId,
+                Path__c = path.left(255)
+            )
+        );
+    }
+
+    /** "<Name> - <Id>". Uses the object's name field, so it works for any enabled object. */
+    private static String recordFolderName(Id parentId, String objectName) {
+        String nameField = null;
+        for (SObjectField field : parentId.getSObjectType().getDescribe().fields.getMap().values()) {
+            if (field.getDescribe().isNameField()) {
+                nameField = field.getDescribe().getName();
+                break;
+            }
+        }
+        String name = null;
+        if (nameField != null) {
+            // objectName and nameField come from describe, not user input.
+            SObject record = Database.query(
+                'SELECT ' + nameField + ' FROM ' + objectName + ' WHERE Id = :parentId LIMIT 1'
+            );
+            name = (String) record.get(nameField);
+        }
+        String prefix = String.isBlank(name) ? '' : name.trim().left(MAX_FOLDER_NAME) + ' - ';
+        return prefix + parentId;
+    }
+
+    private static String fileName(ContentVersion version) {
+        String title = String.isBlank(version.Title) ? 'file' : version.Title;
+        String extension = version.FileExtension;
+        if (String.isBlank(extension) || title.toLowerCase().endsWith('.' + extension.toLowerCase())) {
+            return title;
+        }
+        return title + '.' + extension;
+    }
+
+    private Set<String> enabledObjects() {
+        Set<String> names = new Set<String>();
+        String configured = setting.Enabled_Objects__c == null ? '' : setting.Enabled_Objects__c;
+        for (String name : configured.split(',')) {
+            if (String.isNotBlank(name)) {
+                names.add(name.trim().toLowerCase());
+            }
+        }
+        return names;
+    }
+
+    private void deleteQuietly(String externalFileId) {
+        try {
+            provider.deleteFile(externalFileId);
+        } catch (Exception e) {
+            System.debug(LoggingLevel.WARN, 'Could not remove unverified upload ' + externalFileId + ': ' + e);
+        }
+    }
+
+    private static void setOutcome(Cloud_File__c cloudFile, String status, String error) {
+        cloudFile.Status__c = status;
+        cloudFile.Error_Message__c = error == null ? null : error.abbreviate(MAX_ERROR_LENGTH);
+    }
+
+    /** DML phase. Row first, then the source delete, so a failed save never loses the file. */
+    private void saveResults(Cloud_File__c cloudFile) {
+        if (!foldersToCache.isEmpty()) {
+            // Cache only: a failure here must not block the transfer result.
+            Database.upsert(foldersToCache, Cloud_Folder__c.Record_Id__c, false);
+        }
+        update cloudFile;
+
+        if (documentToDelete != null) {
+            Database.DeleteResult result = Database.delete(documentToDelete, false);
+            if (!result.isSuccess()) {
+                cloudFile.Error_Message__c = ('Moved and verified, but the Salesforce file could not be deleted: ' +
+                    result.getErrors()[0].getMessage())
+                    .abbreviate(MAX_ERROR_LENGTH);
+                update cloudFile;
+            }
+        }
+    }
+}

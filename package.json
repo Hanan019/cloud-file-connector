@@ -12,6 +12,7 @@
     "deploy": "sf project deploy start --source-dir force-app --target-org MySDO",
     "smoke": "sf apex run --target-org MySDO --file scripts/apex/smoke-test-drive.apex",
     "smoke:upload": "sf apex run --target-org MySDO --file scripts/apex/upload-test-drive.apex",
+    "smoke:transfer": "sf apex run --target-org MySDO --file scripts/apex/transfer-test-lead.apex",
     "prettier": "prettier --write \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
     "prettier:verify": "prettier --check \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
     "prepare": "husky || true"

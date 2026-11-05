@@ -34,15 +34,15 @@ A scheduled retry job (later slice) picks up `Failed` rows below the retry limit
 
 ## 3. Layers
 
-| Layer            | Folder                                | Main pieces                                                                                                            |
-| ---------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Domain / data    | `main/core/objects`, `customMetadata` | `Cloud_File__c`, `Cloud_Folder__c`, `Cloud_Connector_Setting__mdt`                                                     |
-| Trigger          | `main/core/triggers`                  | `ContentDocumentLinkTrigger` → `ContentDocumentLinkTriggerHandler`                                                     |
-| Service          | `main/core/classes`                   | `FileTransferService` (orchestrates steps 1–5), `FileTransferQueueable`, `CloudConnectorSettings`, `FolderPathBuilder` |
-| Provider port    | `main/core/classes`                   | `IStorageProvider`, `StorageProviderFactory`, DTOs (`StorageFolder`, `StorageFile`), `StorageProviderException`        |
-| Provider adapter | `main/providers/google-drive`         | `GoogleDriveProvider`, `GoogleDriveClient` (HTTP), two-step upload (ADR-0005)                                          |
-| UI               | `main/ui`                             | `cloudFileList` LWC, `CloudFileController`                                                                             |
-| Org config       | `unpackaged/`                         | Auth Provider, External Credential, Named Credential (no secrets)                                                      |
+| Layer            | Folder                                | Main pieces                                                                                                     |
+| ---------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Domain / data    | `main/core/objects`, `customMetadata` | `Cloud_File__c`, `Cloud_Folder__c`, `Cloud_Connector_Setting__mdt`                                              |
+| Trigger          | `main/core/triggers`                  | `ContentDocumentLinkTrigger` → `ContentDocumentLinkTriggerHandler`                                              |
+| Service          | `main/core/classes`                   | `FileTransferService` (orchestrates steps 1–5), `FileTransferQueueable`, `CloudConnectorSettings`, `MimeTypes`  |
+| Provider port    | `main/core/classes`                   | `IStorageProvider`, `StorageProviderFactory`, DTOs (`StorageFolder`, `StorageFile`), `StorageProviderException` |
+| Provider adapter | `main/providers/google-drive`         | `GoogleDriveProvider`, `GoogleDriveClient` (HTTP), two-step upload (ADR-0005)                                   |
+| UI               | `main/ui`                             | `cloudFileList` LWC, `CloudFileController`                                                                      |
+| Org config       | `unpackaged/`                         | Auth Provider, External Credential, Named Credential (no secrets)                                               |
 
 ### Provider port
 
@@ -100,4 +100,4 @@ and renaming a record doesn't create a second folder. `Record_Id__c` (unique), `
 
 ## 7. Decisions
 
-See `docs/adr/`. Each important choice gets a short ADR.
+See `docs/adr/`. Each important choice gets a short ADR. Transfer safety rules: ADR-0006.
