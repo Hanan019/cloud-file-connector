@@ -41,6 +41,7 @@ record with a link and preview. Goal: cut Salesforce file storage. This reposito
 9. **Never delete a Salesforce file unless the upload is verified** (size and MD5 match).
 10. **Secrets never in source.** Auth Provider / External Credential / Named Credential live in `unpackaged/`
     as reference copies without secrets; each org sets them up in Setup (`docs/SETUP_GOOGLE_DRIVE.md`).
+    The pre-commit hook (`scripts/check-secrets.js`) blocks commits that contain tokens, auth URLs or keys.
 11. **Dedicated assets only.** Never reuse an OAuth client, Auth Provider, External/Named Credential or
     permission set from another integration (e.g.
     `DocumentAI_Callout`, `GoogleWorkspaceAuthProvider`). Use only this app's own assets: the packaged credential slots it claims per storage account (`CFC_Storage_<n>`, ADR-0013) and, in the dev org, `Google_Drive*` (ADR-0007).
