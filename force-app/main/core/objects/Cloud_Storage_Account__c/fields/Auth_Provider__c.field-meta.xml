@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Auth_Provider__c</fullName>
-    <description>API name of the Auth Provider (Setup) the account signs in with. Chosen in Add account (ADR-0013).</description>
+    <description
+    >API name of the Auth Provider (Setup) the account signs in with. Chosen in Add account (ADR-0013).</description>
     <externalId>false</externalId>
     <label>Auth Provider</label>
     <length>80</length>
