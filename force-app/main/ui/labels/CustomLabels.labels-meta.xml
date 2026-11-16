@@ -432,7 +432,7 @@
         <language>en_US</language>
         <protected>false</protected>
         <shortDescription>Auth provider missing</shortDescription>
-        <value>Enter the Auth Provider name (no spaces) in the settings before adding an account.</value>
+        <value>Choose an Auth Provider for this storage provider. If none is listed, create one in Setup first (see the setup guide).</value>
     </labels>
     <labels>
         <fullName>CFC_Error_Account_In_Use</fullName>
@@ -472,8 +472,7 @@
         <language>en_US</language>
         <protected>false</protected>
         <shortDescription>Help: auth provider</shortDescription>
-        <value
-        >API name of the Auth Provider created once in Setup with your OAuth client id and secret. New accounts sign in through it.</value>
+        <value>The Auth Provider in Setup that holds this provider's OAuth client. Only Auth Providers of a matching type are listed.</value>
     </labels>
     <labels>
         <fullName>CFC_Add_Account</fullName>

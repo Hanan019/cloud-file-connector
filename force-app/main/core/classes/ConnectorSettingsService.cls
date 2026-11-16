@@ -28,8 +28,6 @@ public with sharing class ConnectorSettingsService {
         public Boolean deleteAfterVerify;
         @AuraEnabled
         public Boolean shareWithLink;
-        @AuraEnabled
-        public String authProvider;
         // Read-only context for the UI
         @AuraEnabled
         public Boolean canEdit;
@@ -71,7 +69,6 @@ public with sharing class ConnectorSettingsService {
         data.maxAttempts = toInteger(setting.Max_Attempts__c);
         data.deleteAfterVerify = setting.Delete_After_Verify__c == true;
         data.shareWithLink = setting.Share_With_Link__c == true;
-        data.authProvider = setting.Auth_Provider__c;
         data.canEdit = canManage();
         data.maxAccounts = StorageAccountService.MAX_ACCOUNTS;
         data.providers = providerOptions();
@@ -91,10 +88,7 @@ public with sharing class ConnectorSettingsService {
             Cloud_Connector_Setting__mdt.Max_File_Size_MB__c => input.maxFileSizeMb,
             Cloud_Connector_Setting__mdt.Max_Attempts__c => input.maxAttempts,
             Cloud_Connector_Setting__mdt.Delete_After_Verify__c => input.deleteAfterVerify == true,
-            Cloud_Connector_Setting__mdt.Share_With_Link__c => input.shareWithLink == true,
-            Cloud_Connector_Setting__mdt.Auth_Provider__c => String.isBlank(input.authProvider)
-                ? null
-                : input.authProvider.trim()
+            Cloud_Connector_Setting__mdt.Share_With_Link__c => input.shareWithLink == true
         };
         return deployer.deploy(values);
     }
@@ -114,9 +108,6 @@ public with sharing class ConnectorSettingsService {
         }
         if (!inRange(input.maxAttempts, 1, MAX_ATTEMPTS)) {
             errors.add(System.Label.CFC_Error_Max_Attempts);
-        }
-        if (String.isNotBlank(input.authProvider) && input.authProvider.trim().containsWhitespace()) {
-            errors.add(System.Label.CFC_Error_Auth_Provider);
         }
         return errors;
     }

@@ -48,10 +48,11 @@ public with sharing class CloudConnectorAdminController {
     public static StorageAccountService.CredentialSetup prepareAccount(
         String name,
         String provider,
-        String rootFolderId
+        String rootFolderId,
+        String authProvider
     ) {
         try {
-            return StorageAccountService.prepareAccount(name, provider, rootFolderId);
+            return StorageAccountService.prepareAccount(name, provider, rootFolderId, authProvider);
         } catch (Exception e) {
             throw toAuraException(e);
         }
@@ -59,9 +60,25 @@ public with sharing class CloudConnectorAdminController {
 
     /** Add account, step 2: saves the account record in its own transaction. */
     @AuraEnabled
-    public static Id registerAccount(String name, String provider, String rootFolderId, String namedCredential) {
+    public static Id registerAccount(
+        String name,
+        String provider,
+        String rootFolderId,
+        String namedCredential,
+        String authProvider
+    ) {
         try {
-            return StorageAccountService.registerAccount(name, provider, rootFolderId, namedCredential);
+            return StorageAccountService.registerAccount(name, provider, rootFolderId, namedCredential, authProvider);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    /** Auth Providers that fit a storage provider, for the Add account dialog. */
+    @AuraEnabled
+    public static StorageAccountService.AuthProviderChoice getAuthProviders(String provider) {
+        try {
+            return StorageAccountService.authProviders(provider);
         } catch (Exception e) {
             throw toAuraException(e);
         }

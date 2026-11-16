@@ -2,6 +2,7 @@
 private class StorageAccountServiceTest {
     private static FakeCredentialGateway setUp() {
         CloudConnectorSettings.setForTest(TestDataFactory.googleDriveSettings());
+        StorageAccountService.authProvidersForTest = TestDataFactory.authProviderOptions();
         FakeCredentialGateway fake = new FakeCredentialGateway();
         CredentialService.gateway = fake;
         return fake;
@@ -38,12 +39,18 @@ private class StorageAccountServiceTest {
         Id accountId;
         StorageAccountService.CredentialSetup setup;
         System.runAs(admin('cfcacct1')) {
-            setup = StorageAccountService.prepareAccount(' Sales Drive ', 'Google_Drive', ' ROOT2 ');
+            setup = StorageAccountService.prepareAccount(
+                ' Sales Drive ',
+                'Google_Drive',
+                ' ROOT2 ',
+                TestDataFactory.TEST_AUTH_PROVIDER
+            );
             accountId = StorageAccountService.registerAccount(
                 ' Sales Drive ',
                 'Google_Drive',
                 ' ROOT2 ',
-                setup.namedCredential
+                setup.namedCredential,
+                TestDataFactory.TEST_AUTH_PROVIDER
             );
         }
 
@@ -65,8 +72,6 @@ private class StorageAccountServiceTest {
     @IsTest
     static void addAccountValidatesInputAndLimit() {
         setUp();
-        Cloud_Connector_Setting__mdt setting = CloudConnectorSettings.get();
-        setting.Auth_Provider__c = null;
         for (Integer i = 0; i < StorageAccountService.MAX_ACCOUNTS; i++) {
             insert new Cloud_Storage_Account__c(
                 Name = 'A' + i,
@@ -79,7 +84,12 @@ private class StorageAccountServiceTest {
 
         System.runAs(admin('cfcacct2')) {
             try {
-                StorageAccountService.prepareAccount(' ', 'SharePoint', 'has space');
+                StorageAccountService.prepareAccount(
+                    ' ',
+                    'SharePoint',
+                    'has space',
+                    TestDataFactory.TEST_AUTH_PROVIDER
+                );
                 Assert.fail('Expected AccountException');
             } catch (StorageAccountService.AccountException e) {
                 String message = e.getMessage();
@@ -91,7 +101,13 @@ private class StorageAccountServiceTest {
             }
             // Step 2 repeats the checks, so it can't bypass the limit or save a bad account.
             try {
-                StorageAccountService.registerAccount(null, 'SharePoint', null, 'CFC_Storage_1');
+                StorageAccountService.registerAccount(
+                    null,
+                    'SharePoint',
+                    null,
+                    'CFC_Storage_1',
+                    TestDataFactory.TEST_AUTH_PROVIDER
+                );
                 Assert.fail('Expected AccountException from registerAccount');
             } catch (StorageAccountService.AccountException e) {
                 String message = e.getMessage();
@@ -110,7 +126,13 @@ private class StorageAccountServiceTest {
         System.runAs(admin('cfcacct3')) {
             for (String credential : new List<String>{ 'Google_Drive', 'CFC_Storage_9', null }) {
                 try {
-                    StorageAccountService.registerAccount('X', 'Google_Drive', null, credential);
+                    StorageAccountService.registerAccount(
+                        'X',
+                        'Google_Drive',
+                        null,
+                        credential,
+                        TestDataFactory.TEST_AUTH_PROVIDER
+                    );
                     Assert.fail('Expected AccountException for ' + credential);
                 } catch (StorageAccountService.AccountException e) {
                     Assert.areEqual(System.Label.CFC_Error_Account_Required, e.getMessage());
@@ -125,7 +147,7 @@ private class StorageAccountServiceTest {
         Cloud_Storage_Account__c account = TestDataFactory.createAccount(null);
         System.runAs(TestDataFactory.createUser('cfcacct4', null)) {
             try {
-                StorageAccountService.prepareAccount('X', 'Google_Drive', null);
+                StorageAccountService.prepareAccount('X', 'Google_Drive', null, TestDataFactory.TEST_AUTH_PROVIDER);
                 Assert.fail('Expected SettingsException');
             } catch (ConnectorSettingsService.SettingsException e) {
                 Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
@@ -211,13 +233,14 @@ private class StorageAccountServiceTest {
         System.runAs(admin('cfcacct9')) {
             Assert.areEqual(
                 'CFC_Storage_2',
-                StorageAccountService.prepareAccount('Second', 'Google_Drive', null).namedCredential
+                StorageAccountService.prepareAccount('Second', 'Google_Drive', null, TestDataFactory.TEST_AUTH_PROVIDER)
+                    .namedCredential
             );
             // Slots missing from the org (e.g. deleted in Setup) can't be claimed.
             fake.existing.remove('CFC_Storage_2');
             fake.existing.remove('CFC_Storage_3');
             try {
-                StorageAccountService.prepareAccount('Third', 'Google_Drive', null);
+                StorageAccountService.prepareAccount('Third', 'Google_Drive', null, TestDataFactory.TEST_AUTH_PROVIDER);
                 Assert.fail('Expected AccountException: no free slot');
             } catch (StorageAccountService.AccountException e) {
                 Assert.isTrue(
@@ -277,6 +300,70 @@ private class StorageAccountServiceTest {
             Assert.fail('Expected AccountException');
         } catch (StorageAccountService.AccountException e) {
             Assert.areEqual(System.Label.CFC_Error_Account_Required, e.getMessage());
+        }
+    }
+
+    @IsTest
+    static void authProvidersPreselectTheOneInUseOrTheOnlyMatch() {
+        setUp();
+        StorageAccountService.authProvidersForTest.add(new ConnectorSettingsService.Option('Other', 'Other_Auth'));
+
+        System.runAs(admin('cfcauth1')) {
+            StorageAccountService.AuthProviderChoice none = StorageAccountService.authProviders('Google_Drive');
+            Assert.areEqual(2, none.options.size());
+            Assert.isNull(none.defaultValue, 'Two matches and no account yet: the admin chooses');
+            Assert.isTrue(StorageAccountService.authProviders('SharePoint').options.isEmpty(), 'No adapter yet');
+        }
+        insert new Cloud_Storage_Account__c(
+            Name = 'First',
+            Provider__c = 'Google_Drive',
+            Named_Credential__c = 'CFC_Storage_1',
+            External_Credential__c = 'CFC_Storage_1_EC',
+            Principal_Name__c = 'IntegrationUser',
+            Auth_Provider__c = 'Other_Auth'
+        );
+        System.runAs(admin('cfcauth2')) {
+            Assert.areEqual('Other_Auth', StorageAccountService.authProviders('Google_Drive').defaultValue);
+        }
+
+        StorageAccountService.authProvidersForTest = TestDataFactory.authProviderOptions();
+        delete [SELECT Id FROM Cloud_Storage_Account__c];
+        System.runAs(admin('cfcauth3')) {
+            Assert.areEqual(
+                TestDataFactory.TEST_AUTH_PROVIDER,
+                StorageAccountService.authProviders('Google_Drive').defaultValue,
+                'Only match'
+            );
+        }
+    }
+
+    @IsTest
+    static void addAccountRejectsAnAuthProviderThatDoesNotFit() {
+        setUp();
+        System.runAs(admin('cfcauth4')) {
+            for (String authProvider : new List<String>{ 'GoogleWorkspaceAuthProvider', ' ', null }) {
+                try {
+                    StorageAccountService.prepareAccount('Sales', 'Google_Drive', null, authProvider);
+                    Assert.fail('Expected AccountException for ' + authProvider);
+                } catch (StorageAccountService.AccountException e) {
+                    Assert.areEqual(System.Label.CFC_Error_Auth_Provider, e.getMessage());
+                }
+            }
+        }
+    }
+
+    @IsTest
+    static void authProvidersQueryTheOrgByProviderType() {
+        setUp();
+        StorageAccountService.authProvidersForTest = null;
+        Integer expected = [SELECT COUNT() FROM AuthProvider WHERE ProviderType IN ('OpenIdConnect', 'Google')];
+        System.runAs(admin('cfcauth5')) {
+            // Setup data is visible to tests: only OpenID Connect and Google typed providers are offered.
+            List<ConnectorSettingsService.Option> options = StorageAccountService.authProviders('Google_Drive').options;
+            Assert.areEqual(expected, options.size());
+            for (ConnectorSettingsService.Option option : options) {
+                Assert.isNotNull(option.value);
+            }
         }
     }
 }

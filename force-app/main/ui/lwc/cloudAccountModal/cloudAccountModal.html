@@ -19,6 +19,28 @@
             required
             onchange={handleProvider}
         ></lightning-combobox>
+        <div class="slds-is-relative slds-m-top_small">
+            <lightning-combobox
+                data-validate
+                class="auth-provider-input"
+                label={labels.authProvider}
+                field-level-help={labels.helpAuthProvider}
+                options={authProviders}
+                value={authProvider}
+                required
+                disabled={isLoadingAuthProviders}
+                onchange={handleAuthProvider}
+            ></lightning-combobox>
+            <template lwc:if={isLoadingAuthProviders}>
+                <lightning-spinner size="small" alternative-text={labels.loading}></lightning-spinner>
+            </template>
+            <template lwc:if={hasNoAuthProviders}>
+                <p class="slds-text-color_error slds-m-top_xx-small no-auth-providers">{labels.noAuthProvider}</p>
+            </template>
+            <template lwc:if={loadError}>
+                <p class="slds-text-color_error slds-m-top_xx-small load-error" role="alert">{loadError}</p>
+            </template>
+        </div>
         <lightning-input
             data-validate
             class="root-input slds-m-top_small"

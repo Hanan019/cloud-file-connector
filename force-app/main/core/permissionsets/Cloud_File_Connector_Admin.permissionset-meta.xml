@@ -74,6 +74,8 @@
         >true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Cloud_Folder__c.Folder_Key__c</field><readable
         >true</readable></fieldPermissions>
+    <fieldPermissions><editable>true</editable><field>Cloud_Storage_Account__c.Auth_Provider__c</field><readable
+        >true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Cloud_Storage_Account__c.Root_Folder_Id__c</field><readable
         >true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Cloud_Storage_Account__c.Email__c</field><readable

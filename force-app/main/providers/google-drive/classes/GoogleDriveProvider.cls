@@ -20,7 +20,9 @@ public with sharing class GoogleDriveProvider implements IStorageProvider {
     public static StorageCredentialTemplate credentialTemplate() {
         return new StorageCredentialTemplate(
             'https://www.googleapis.com',
-            'openid https://www.googleapis.com/auth/drive.file'
+            'openid https://www.googleapis.com/auth/drive.file',
+            // OpenID Connect (setup guide) or Salesforce's built-in Google type.
+            new Set<String>{ 'OpenIdConnect', 'Google' }
         );
     }
 

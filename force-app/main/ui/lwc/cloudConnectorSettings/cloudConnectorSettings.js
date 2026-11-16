@@ -15,8 +15,6 @@ import FIELD_MAX_ATTEMPTS from "@salesforce/label/c.CFC_Field_Max_Attempts";
 import FIELD_DELETE from "@salesforce/label/c.CFC_Field_Delete";
 import FIELD_SHARE from "@salesforce/label/c.CFC_Field_Share";
 import HELP_SHARE from "@salesforce/label/c.CFC_Help_Share";
-import FIELD_AUTH_PROVIDER from "@salesforce/label/c.CFC_Field_Auth_Provider";
-import HELP_AUTH_PROVIDER from "@salesforce/label/c.CFC_Help_Auth_Provider";
 import SAVE from "@salesforce/label/c.CFC_Save";
 import CANCEL from "@salesforce/label/c.CFC_Cancel";
 import SAVING from "@salesforce/label/c.CFC_Saving";
@@ -31,15 +29,7 @@ export const SAVE_POLL_MS = 2000;
 export const SAVE_MAX_POLLS = 15;
 
 /** Global switches the user edits; also used to compare saved vs. read-back values. */
-const EDITABLE = [
-    "active",
-    "delayMinutes",
-    "maxFileSizeMb",
-    "maxAttempts",
-    "deleteAfterVerify",
-    "shareWithLink",
-    "authProvider"
-];
+const EDITABLE = ["active", "delayMinutes", "maxFileSizeMb", "maxAttempts", "deleteAfterVerify", "shareWithLink"];
 
 function normalize(settings) {
     const result = {};
@@ -72,8 +62,6 @@ export default class CloudConnectorSettings extends LightningElement {
         fieldDelete: FIELD_DELETE,
         fieldShare: FIELD_SHARE,
         helpShare: HELP_SHARE,
-        fieldAuthProvider: FIELD_AUTH_PROVIDER,
-        helpAuthProvider: HELP_AUTH_PROVIDER,
         save: SAVE,
         cancel: CANCEL,
         readOnly: READ_ONLY,

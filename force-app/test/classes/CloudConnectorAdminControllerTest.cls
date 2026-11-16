@@ -5,6 +5,7 @@ private class CloudConnectorAdminControllerTest {
 
     private static void setUp() {
         CloudConnectorSettings.setForTest(TestDataFactory.googleDriveSettings());
+        StorageAccountService.authProvidersForTest = TestDataFactory.authProviderOptions();
         fake = new FakeCredentialGateway();
         CredentialService.gateway = fake;
         deployer = new FakeSettingsDeployer();
@@ -61,15 +62,18 @@ private class CloudConnectorAdminControllerTest {
             StorageAccountService.CredentialSetup setup = CloudConnectorAdminController.prepareAccount(
                 'Sales',
                 'Google_Drive',
-                null
+                null,
+                TestDataFactory.TEST_AUTH_PROVIDER
             );
             accountId = CloudConnectorAdminController.registerAccount(
                 'Sales',
                 'Google_Drive',
                 null,
-                setup.namedCredential
+                setup.namedCredential,
+                TestDataFactory.TEST_AUTH_PROVIDER
             );
             Assert.areEqual(1, CloudConnectorAdminController.getAccounts().size());
+            Assert.areEqual(1, CloudConnectorAdminController.getAuthProviders('Google_Drive').options.size());
             connectUrl = CloudConnectorAdminController.getConnectUrl(accountId);
             CloudConnectorAdminController.disconnectAccount(accountId);
             cleanup = CloudConnectorAdminController.removeAccount(accountId);
@@ -101,10 +105,21 @@ private class CloudConnectorAdminControllerTest {
                 try {
                     switch on attempt {
                         when 'prepare' {
-                            CloudConnectorAdminController.prepareAccount('X', 'Google_Drive', null);
+                            CloudConnectorAdminController.prepareAccount(
+                                'X',
+                                'Google_Drive',
+                                null,
+                                TestDataFactory.TEST_AUTH_PROVIDER
+                            );
                         }
                         when 'register' {
-                            CloudConnectorAdminController.registerAccount('X', 'Google_Drive', null, 'CFC_Storage_1');
+                            CloudConnectorAdminController.registerAccount(
+                                'X',
+                                'Google_Drive',
+                                null,
+                                'CFC_Storage_1',
+                                TestDataFactory.TEST_AUTH_PROVIDER
+                            );
                         }
                         when 'connect' {
                             CloudConnectorAdminController.getConnectUrl(missing);

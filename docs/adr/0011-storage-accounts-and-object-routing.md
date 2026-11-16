@@ -22,7 +22,7 @@ Up to now one Named Credential, one root folder and a comma list of enabled obje
 
    Accounts and routing are per-org runtime data that admins add, change and delete. Records give normal
    CRUD, a delete constraint, reports and no async deploy. Global switches (Active, delay, size, attempts,
-   delete, share, Auth Provider) stay in CMDT (ADR-0009). `Named_Credential__c`, `Enabled_Objects__c`,
+   delete, share) stay in CMDT (ADR-0009); the Auth Provider moved to each account (ADR-0013). `Named_Credential__c`, `Enabled_Objects__c`,
    `Root_Folder_Id__c` and `Provider__c` were removed from the CMDT (not yet released, so no upgrade path
    is needed; `scripts/apex/migrate-to-accounts.apex` converts dev orgs).
 

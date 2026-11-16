@@ -45,6 +45,14 @@ setting is enabled".
 5. Slots are provider-neutral (placeholder URL, Custom protocol); the provider's URL and scope still come
    from `StorageProviderFactory.credentialTemplate()` (rule 8).
 
+6. **Auth Provider per account, chosen from a list.** The Auth Provider was a free-text API name in the
+   global settings (`Cloud_Connector_Setting__mdt.Auth_Provider__c`, removed; not released). Typos only
+   showed up at Connect, and one org-wide value can't serve two providers (Google and Microsoft). Now the
+   Add account dialog lists the org's Auth Providers whose `ProviderType` fits the storage provider
+   (`StorageCredentialTemplate.authProviderTypes`, Google Drive: `OpenIdConnect`, `Google`), preselects
+   the one the newest account of that provider uses (or the only match), and the server accepts only a
+   listed value. It is saved in `Cloud_Storage_Account__c.Auth_Provider__c`.
+
 ## Verified live (MySDO, 2026-11-16)
 
 - Deploying an OAuth External Credential without an Auth Provider is rejected ("must have either an

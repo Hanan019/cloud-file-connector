@@ -51,7 +51,11 @@ private class CredentialServiceTest {
             'CFC_Storage_1',
             'CFC_Storage_1_EC',
             'Cloud Connector Sales',
-            new StorageCredentialTemplate('https://api.example.com', 'openid scope.a'),
+            new StorageCredentialTemplate(
+                'https://api.example.com',
+                'openid scope.a',
+                new Set<String>{ 'OpenIdConnect' }
+            ),
             'Test_Auth'
         );
 

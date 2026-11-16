@@ -65,7 +65,6 @@ const SETTINGS = {
     maxAttempts: 3,
     deleteAfterVerify: true,
     shareWithLink: true,
-    authProvider: "Google_Drive_Auth",
     canEdit: true,
     maxAccounts: 3,
     providers: [{ label: "Google Drive", value: "Google_Drive" }]
@@ -118,7 +117,6 @@ describe("c-cloud-connector-settings", () => {
 
         expect(input(element, "active").checked).toBe(false);
         expect(input(element, "delayMinutes").value).toBe(0);
-        expect(input(element, "authProvider").value).toBe("Google_Drive_Auth");
         expect(element.shadowRoot.querySelector(".read-only")).toBeNull();
         const accounts = element.shadowRoot.querySelector("c-cloud-storage-accounts");
         expect(accounts.canEdit).toBe(true);

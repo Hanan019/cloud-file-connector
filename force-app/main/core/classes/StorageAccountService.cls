@@ -77,6 +77,86 @@ public with sharing class StorageAccountService {
         return result;
     }
 
+    /** Auth Providers that can sign in to a storage provider, and the one to preselect. */
+    public class AuthProviderChoice {
+        @AuraEnabled
+        public List<ConnectorSettingsService.Option> options = new List<ConnectorSettingsService.Option>();
+        @AuraEnabled
+        public String defaultValue;
+    }
+
+    /** Stands in for the AuthProvider query in tests (AuthProvider rows can't be created in Apex). */
+    @TestVisible
+    private static List<ConnectorSettingsService.Option> authProvidersForTest;
+
+    /**
+     * The org's Auth Providers whose type fits the storage provider (e.g. OpenID Connect or Google for
+     * Google Drive). Preselects the one the newest account of that provider uses, or the only match.
+     */
+    public static AuthProviderChoice authProviders(String provider) {
+        ConnectorSettingsService.requireManage();
+        AuthProviderChoice choice = new AuthProviderChoice();
+        if (!StorageProviderFactory.isSupported(provider)) {
+            return choice;
+        }
+        choice.options = matchingAuthProviders(provider);
+        Set<String> names = new Set<String>();
+        for (ConnectorSettingsService.Option option : choice.options) {
+            names.add(option.value);
+        }
+        for (Cloud_Storage_Account__c account : [
+            SELECT Auth_Provider__c
+            FROM Cloud_Storage_Account__c
+            WHERE Provider__c = :provider AND Auth_Provider__c != NULL
+            WITH USER_MODE
+            ORDER BY CreatedDate DESC
+            LIMIT 1
+        ]) {
+            if (names.contains(account.Auth_Provider__c)) {
+                choice.defaultValue = account.Auth_Provider__c;
+            }
+        }
+        if (choice.defaultValue == null && choice.options.size() == 1) {
+            choice.defaultValue = choice.options[0].value;
+        }
+        return choice;
+    }
+
+    private static List<ConnectorSettingsService.Option> matchingAuthProviders(String provider) {
+        if (authProvidersForTest != null) {
+            return authProvidersForTest;
+        }
+        Set<String> types = StorageProviderFactory.credentialTemplate(provider).authProviderTypes;
+        List<ConnectorSettingsService.Option> options = new List<ConnectorSettingsService.Option>();
+        for (AuthProvider authProvider : [
+            SELECT DeveloperName, FriendlyName
+            FROM AuthProvider
+            WHERE ProviderType IN :types
+            // System mode on purpose: reading Auth Providers needs "View Setup", which admins of this app may
+            // lack. Only names are read, and authProviders() already requires the manage permission.
+            WITH SYSTEM_MODE
+            ORDER BY FriendlyName
+        ]) {
+            String label = authProvider.FriendlyName == authProvider.DeveloperName
+                ? authProvider.DeveloperName
+                : authProvider.FriendlyName + ' (' + authProvider.DeveloperName + ')';
+            options.add(new ConnectorSettingsService.Option(label, authProvider.DeveloperName));
+        }
+        return options;
+    }
+
+    private static Boolean isMatchingAuthProvider(String provider, String authProvider) {
+        if (String.isBlank(authProvider) || !StorageProviderFactory.isSupported(provider)) {
+            return false;
+        }
+        for (ConnectorSettingsService.Option option : matchingAuthProviders(provider)) {
+            if (option.value == authProvider) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Credentials prepared by step 1 of "Add account". */
     public class CredentialSetup {
         @AuraEnabled
@@ -90,14 +170,14 @@ public with sharing class StorageAccountService {
      * access. Setup objects only: Salesforce doesn't allow them in the same transaction as the account
      * record (mixed DML), so the UI calls registerAccount() next, in its own transaction (ADR-0011).
      */
-    public static CredentialSetup prepareAccount(String name, String provider, String rootFolderId) {
+    public static CredentialSetup prepareAccount(
+        String name,
+        String provider,
+        String rootFolderId,
+        String authProvider
+    ) {
         ConnectorSettingsService.requireManage();
-        List<String> errors = validationErrors(name, provider, rootFolderId);
-        String authProvider = CloudConnectorSettings.get().Auth_Provider__c;
-        if (String.isBlank(authProvider)) {
-            errors.add(System.Label.CFC_Error_Auth_Provider);
-        }
-        throwIfAny(errors);
+        throwIfAny(validationErrors(name, provider, rootFolderId, authProvider));
 
         String namedCredential = nextFreeSlot();
         String externalCredential = namedCredential + '_EC';
@@ -106,7 +186,7 @@ public with sharing class StorageAccountService {
             externalCredential,
             'Cloud Connector ' + name.trim(),
             StorageProviderFactory.credentialTemplate(provider),
-            authProvider.trim()
+            authProvider
         );
         if (principalId != null) {
             StorageAccessPermission.grant(new Set<Id>{ principalId }, UserInfo.getUserId());
@@ -121,10 +201,16 @@ public with sharing class StorageAccountService {
      * Step 2 of "Add account": saves the account record for credentials from prepareAccount().
      * Only packaged slots that exist and aren't registered yet are accepted.
      */
-    public static Id registerAccount(String name, String provider, String rootFolderId, String namedCredential) {
+    public static Id registerAccount(
+        String name,
+        String provider,
+        String rootFolderId,
+        String namedCredential,
+        String authProvider
+    ) {
         ConnectorSettingsService.requireManage();
         // Same checks as step 1: the API can be called directly, or twice from two tabs.
-        throwIfAny(validationErrors(name, provider, rootFolderId));
+        throwIfAny(validationErrors(name, provider, rootFolderId, authProvider));
         Boolean registered =
             [
                 SELECT COUNT()
@@ -142,6 +228,7 @@ public with sharing class StorageAccountService {
             Named_Credential__c = namedCredential,
             External_Credential__c = namedCredential + '_EC',
             Principal_Name__c = CredentialService.PRINCIPAL_NAME,
+            Auth_Provider__c = authProvider,
             Managed_By_App__c = true
         );
         Database.insert(account, AccessLevel.USER_MODE);
@@ -215,8 +302,13 @@ public with sharing class StorageAccountService {
         return result;
     }
 
-    /** Name, provider, root folder and the account limit. */
-    private static List<String> validationErrors(String name, String provider, String rootFolderId) {
+    /** Name, provider, root folder, Auth Provider and the account limit. */
+    private static List<String> validationErrors(
+        String name,
+        String provider,
+        String rootFolderId,
+        String authProvider
+    ) {
         List<String> errors = new List<String>();
         if (String.isBlank(name) || name.trim().length() > 80) {
             errors.add(System.Label.CFC_Error_Account_Name);
@@ -226,6 +318,9 @@ public with sharing class StorageAccountService {
         }
         if (String.isNotBlank(rootFolderId) && rootFolderId.trim().containsWhitespace()) {
             errors.add(System.Label.CFC_Error_Root_Folder);
+        }
+        if (!isMatchingAuthProvider(provider, authProvider)) {
+            errors.add(System.Label.CFC_Error_Auth_Provider);
         }
         if ([SELECT COUNT() FROM Cloud_Storage_Account__c WITH SYSTEM_MODE] >= MAX_ACCOUNTS) {
             errors.add(LabelFormatter.format(System.Label.CFC_Error_Max_Accounts, new List<Object>{ MAX_ACCOUNTS }));

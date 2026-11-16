@@ -63,18 +63,6 @@
                                 message-toggle-inactive=""
                                 onchange={handleToggle}
                             ></lightning-input>
-                            <lightning-input
-                                data-validate
-                                class="slds-m-top_medium"
-                                name="authProvider"
-                                label={labels.fieldAuthProvider}
-                                field-level-help={labels.helpAuthProvider}
-                                value={draft.authProvider}
-                                max-length="255"
-                                pattern="\S*"
-                                disabled={isReadOnly}
-                                onchange={handleText}
-                            ></lightning-input>
                         </lightning-layout-item>
                         <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
                             <lightning-input

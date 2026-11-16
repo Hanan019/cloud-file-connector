@@ -8,6 +8,13 @@ public class TestDataFactory {
     public static final String TEST_EXTERNAL_CREDENTIAL = 'Test_Drive_EC';
     public static final String TEST_AUTH_PROVIDER = 'Test_Auth';
 
+    /** Auth Providers the account service "finds" in tests (AuthProvider rows can't be created). */
+    public static List<ConnectorSettingsService.Option> authProviderOptions() {
+        return new List<ConnectorSettingsService.Option>{
+            new ConnectorSettingsService.Option('Test Auth', TEST_AUTH_PROVIDER)
+        };
+    }
+
     /**
      * Global settings. Active__c and Share_With_Link__c are false so tests opt in to the trigger and the
      * sharing call. Accounts and object routing are records: see createAccount() / routeObject().
@@ -16,7 +23,6 @@ public class TestDataFactory {
         return new Cloud_Connector_Setting__mdt(
             DeveloperName = 'Test',
             Active__c = false,
-            Auth_Provider__c = TEST_AUTH_PROVIDER,
             Delay_Minutes__c = 0,
             Share_With_Link__c = false,
             Max_File_Size_MB__c = 10,

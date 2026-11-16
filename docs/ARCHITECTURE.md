@@ -45,7 +45,7 @@ A scheduled retry job (later slice) picks up `Failed` rows below the retry limit
 | Provider adapter | `main/providers/google-drive`                            | `GoogleDriveProvider`, `GoogleDriveClient` (HTTP), two-step upload (ADR-0005)                                                                                                                                                                                                                                                     |
 | UI               | `main/ui`                                                | `cloudFileList` LWC (upload, list, in-Salesforce preview), `CloudFileController`, Custom Labels                                                                                                                                                                                                                                   |
 | Admin app        | `main/ui`, `main/core/classes`                           | App `Cloud_Connector`; LWCs `cloudConnectorSettings`, `cloudStorageAccounts`, `cloudObjectSettings`, `cloudAccountModal`, `cloudObjectModal`, `cloudConnectorUtils`; `CloudConnectorAdminController`; `ConnectorSettingsService`, `StorageAccountService`, `ObjectSettingService`, `CredentialService`, `StorageAccessPermission` |
-| Org config       | Setup (+ `unpackaged/google-drive-auth` for the dev org) | Auth Provider only; accounts' credentials are created by the app (ADR-0011)                                                                                                                                                                                                                                                       |
+| Org config       | Setup (+ `unpackaged/google-drive-auth` for the dev org) | Auth Provider only; accounts claim packaged credential slots (ADR-0013)                                                                                                                                                                                                                                                           |
 
 ### Provider port
 
@@ -93,8 +93,7 @@ Global settings (cloudConnectorSettings)   Storage accounts (cloudStorageAccount
                                              Remove ─► record, then app credentials
 ```
 
-- **Global settings (ADR-0009):** Active, delay, size cap, attempts, delete-after-verify, share-with-link and the
-  Auth Provider name stay in `Cloud_Connector_Setting__mdt` "Default", saved through the Apex Metadata API and
+- **Global settings (ADR-0009):** Active, delay, size cap, attempts, delete-after-verify and share-with-link stay in `Cloud_Connector_Setting__mdt` "Default", saved through the Apex Metadata API and
   confirmed by reading back.
 - **Storage accounts (ADR-0010, ADR-0011, ADR-0013):** the package ships three credential slots
   (`CFC_Storage_<n>`, callouts enabled); "Add account" claims a free slot, points it at the provider and grants its principal to the org permission set **Cloud Connector Storage Access**.
@@ -126,8 +125,8 @@ a record doesn't create a second folder. `Folder_Key__c` (unique: `<account Id>:
 **Cloud_Object_Setting__c** — `Object_API_Name__c` (unique), `Storage_Account__c` (Restrict delete), `Active__c`.
 
 **Cloud_Connector_Setting__mdt** (record `Default`) — global switches: `Active__c`, `Delay_Minutes__c` (default 0),
-`Max_File_Size_MB__c` (default 10), `Max_Attempts__c`, `Delete_After_Verify__c`, `Share_With_Link__c` (default on),
-`Auth_Provider__c` (Auth Provider new accounts sign in through).
+`Max_File_Size_MB__c` (default 10), `Max_Attempts__c`, `Delete_After_Verify__c`, `Share_With_Link__c` (default on). The Auth Provider is stored per account
+(`Cloud_Storage_Account__c.Auth_Provider__c`, ADR-0013).
 
 ## 5. Key constraints
 

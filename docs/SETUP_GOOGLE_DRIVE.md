@@ -40,11 +40,11 @@ Setup → Auth. Providers → New → **Open ID Connect**
 
 Save, then copy the **Callback URL** into the Google OAuth client's **Authorized redirect URIs**.
 
-## 3. Settings: which Auth Provider to use
+## 3. Settings
 
 App Launcher → **Cloud Connector** → **Settings** (needs `Cloud_File_Connector_Admin`; others see it read-only).
-Set **Sign-in Auth Provider** to the API name from step 2 (`Google_Drive_Auth`) and **Save**. Save takes a few
-seconds; the tab shows "Saved" when the new values are live (ADR-0009).
+Save takes a few seconds; the tab shows "Saved" when the new values are live (ADR-0009). The Auth Provider is
+not a setting: you choose it per account in step 4.
 
 In an org that installed the managed package (before security review), first turn on Setup → Apex Settings →
 **Deploy Metadata from Non-Certified Package Versions via Apex**, or Save shows a warning.
@@ -54,18 +54,18 @@ In an org that installed the managed package (before security review), first tur
 | Move files automatically  | on when you're ready for files to move       |
 | Delay before moving       | `0` (move right away, ADR-0008)              |
 | Share with view-only link | on, so users can open the preview (ADR-0008) |
-| Sign-in Auth Provider     | `Google_Drive_Auth`                          |
 
 ## 4. Storage accounts (up to 3, ADR-0011)
 
-1. **Storage accounts** card → **Add account** → name (e.g. "Sales Drive"), provider Google Drive, optional root
-   folder id → **Save**. The app claims a free packaged credential slot (`CFC_Storage_<n>`, ADR-0013) and gives
+1. **Storage accounts** card → **Add account** → name (e.g. "Sales Drive"), provider Google Drive, **Auth
+   Provider** (lists only the org's OpenID Connect and Google Auth Providers; pick the one from step 2,
+   `Google_Drive_Auth`, never one another integration uses), optional root folder id → **Save**. The app claims a free packaged credential slot (`CFC_Storage_<n>`, ADR-0013) and gives
    its sign-in to the permission set **Cloud Connector Storage Access**, assigned to you.
 2. Row menu → **Connect** → sign in with the Google account that will own the files → you come back to the
    Settings tab. Status shows **Connected**.
 3. Row menu → **Test connection** shows the Google account and storage used.
 4. **Disconnect** signs the account out (files stay in Drive; Connect signs in again). **Remove** deletes the
-   account and its credentials; it is blocked while objects use the account.
+   account and releases its credential slot for the next account; it is blocked while objects use the account.
 
 Assign **Cloud Connector Storage Access** to **every user who attaches files** to configured objects: the
 transfer job runs as the uploading user and needs access to the account's sign-in.

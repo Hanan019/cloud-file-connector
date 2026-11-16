@@ -50,7 +50,7 @@ or open `https://login.salesforce.com/packaging/installPackage.apexp?p0=04t...` 
    from Non-Certified Package Versions via Apex** (needed to save the global switches from the app, ADR-0009).
 4. **Permission sets**: `Cloud_File_Connector_Admin` to admins (includes custom permission
    `Cloud_Connector_Manage_Settings`), `Cloud_File_Connector_User` to users.
-5. App Launcher → **Cloud Connector** → Settings: choose the Auth Provider, **Add account** (the app creates
+5. App Launcher → **Cloud Connector** → Settings: **Add account** with the Auth Provider (the app claims a
    packaged credential slot `CFC_Storage_<n>`, ADR-0013), **Connect**, **Test connection**, **Add object**, turn
    Active on.
 6. **Cloud Connector Storage Access** (org-owned permission set the app creates when the first account is

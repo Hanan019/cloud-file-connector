@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Auth_Provider__c</fullName>
-    <description
-    >Auth Provider (created once in Setup, holds the OAuth client secret) that new storage accounts sign in through.</description>
+    <description>API name of the Auth Provider (Setup) the account signs in with. Chosen in Add account (ADR-0013).</description>
     <externalId>false</externalId>
-    <fieldManageability>SubscriberControlled</fieldManageability>
     <label>Auth Provider</label>
-    <length>255</length>
+    <length>80</length>
     <required>false</required>
     <type>Text</type>
     <unique>false</unique>
