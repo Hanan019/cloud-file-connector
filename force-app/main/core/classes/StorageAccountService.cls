@@ -1,12 +1,14 @@
 /**
- * Storage accounts for the Cloud Connector app (ADR-0011): list with sign-in status, add (creates the
- * credentials, no Setup work), connect, disconnect, test and remove. Up to MAX_ACCOUNTS per org.
+ * Storage accounts for the Cloud Connector app (ADR-0011): list with sign-in status, add (claims one of the
+ * packaged credential slots, ADR-0013, no Setup work), connect, disconnect, test and remove. Up to MAX_ACCOUNTS per org.
  * Changes need the Cloud_Connector_Manage_Settings custom permission.
  */
 public with sharing class StorageAccountService {
     public static final Integer MAX_ACCOUNTS = 3;
+    /** Packaged slots: CFC_Storage_1 to CFC_Storage_<MAX_ACCOUNTS>, each with a "<name>_EC" External Credential. */
     @TestVisible
-    private static final String CREDENTIAL_PREFIX = 'CFC_Storage_';
+    private static final String SLOT_PREFIX = 'CFC_Storage_';
+    private static final String SLOT_LABEL = 'Cloud Connector storage slot ';
 
     public class AccountData {
         @AuraEnabled
@@ -84,7 +86,7 @@ public with sharing class StorageAccountService {
     }
 
     /**
-     * Step 1 of "Add account": validates, creates the External + Named Credential and grants principal
+     * Step 1 of "Add account": validates, claims a free packaged credential slot and grants principal
      * access. Setup objects only: Salesforce doesn't allow them in the same transaction as the account
      * record (mixed DML), so the UI calls registerAccount() next, in its own transaction (ADR-0011).
      */
@@ -97,9 +99,9 @@ public with sharing class StorageAccountService {
         }
         throwIfAny(errors);
 
-        String namedCredential = nextCredentialName();
+        String namedCredential = nextFreeSlot();
         String externalCredential = namedCredential + '_EC';
-        Id principalId = CredentialService.createCredentials(
+        Id principalId = CredentialService.configureSlot(
             namedCredential,
             externalCredential,
             'Cloud Connector ' + name.trim(),
@@ -117,13 +119,12 @@ public with sharing class StorageAccountService {
 
     /**
      * Step 2 of "Add account": saves the account record for credentials from prepareAccount().
-     * Only app-named credentials that exist and aren't registered yet are accepted.
+     * Only packaged slots that exist and aren't registered yet are accepted.
      */
     public static Id registerAccount(String name, String provider, String rootFolderId, String namedCredential) {
         ConnectorSettingsService.requireManage();
         // Same checks as step 1: the API can be called directly, or twice from two tabs.
         throwIfAny(validationErrors(name, provider, rootFolderId));
-        Boolean appNamed = namedCredential != null && namedCredential.startsWith(CREDENTIAL_PREFIX);
         Boolean registered =
             [
                 SELECT COUNT()
@@ -131,7 +132,7 @@ public with sharing class StorageAccountService {
                 WHERE Named_Credential__c = :namedCredential
                 WITH SYSTEM_MODE
             ] > 0;
-        if (!appNamed || registered || !CredentialService.exists(namedCredential)) {
+        if (!isSlot(namedCredential) || registered || !CredentialService.exists(namedCredential)) {
             throw new AccountException(System.Label.CFC_Error_Account_Required);
         }
         Cloud_Storage_Account__c account = new Cloud_Storage_Account__c(
@@ -162,8 +163,8 @@ public with sharing class StorageAccountService {
     }
 
     /**
-     * Step 1 of "Remove": deletes the account record (blocked while objects use it). Returns the Named
-     * Credential to clean up in step 2, or null when the app didn't create the credentials.
+     * Step 1 of "Remove": deletes the account record (blocked while objects use it). Returns the slot's
+     * Named Credential to release in step 2, or null when the account doesn't use a packaged slot.
      */
     public static String removeAccount(Id accountId) {
         ConnectorSettingsService.requireManage();
@@ -177,12 +178,12 @@ public with sharing class StorageAccountService {
     }
 
     /**
-     * Step 2 of "Remove" (own transaction, setup objects only): deletes the credentials of an
-     * app-created account that no account record uses any more.
+     * Step 2 of "Remove" (own transaction, setup objects only): signs the slot out and resets it so the
+     * next "Add account" can claim it. Only slots no account record uses any more. Also undoes a step 1
+     * whose step 2 failed.
      */
-    public static void deleteAccountCredentials(String namedCredential) {
+    public static void releaseAccountCredentials(String namedCredential) {
         ConnectorSettingsService.requireManage();
-        Boolean appNamed = namedCredential != null && namedCredential.startsWith(CREDENTIAL_PREFIX);
         Boolean stillUsed =
             [
                 SELECT COUNT()
@@ -190,10 +191,14 @@ public with sharing class StorageAccountService {
                 WHERE Named_Credential__c = :namedCredential
                 WITH SYSTEM_MODE
             ] > 0;
-        if (!appNamed || stillUsed) {
+        if (!isSlot(namedCredential) || stillUsed) {
             throw new AccountException(System.Label.CFC_Error_Account_Required);
         }
-        CredentialService.deleteCredentials(namedCredential, namedCredential + '_EC');
+        CredentialService.releaseSlot(
+            namedCredential,
+            namedCredential + '_EC',
+            SLOT_LABEL + namedCredential.substringAfterLast('_')
+        );
     }
 
     /** Calls the provider with the account's credential; saves the signed-in email when allowed. */
@@ -257,8 +262,23 @@ public with sharing class StorageAccountService {
         return accounts[0];
     }
 
-    /** First free "CFC_Storage_<n>" that neither an account record nor an existing credential uses. */
-    private static String nextCredentialName() {
+    /** API name of packaged slot n, with the package namespace when installed. */
+    @TestVisible
+    private static String slotName(Integer n) {
+        return PackageNamespace.prefix() + SLOT_PREFIX + n;
+    }
+
+    private static Boolean isSlot(String namedCredential) {
+        for (Integer n = 1; n <= MAX_ACCOUNTS; n++) {
+            if (slotName(n) == namedCredential) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** First packaged slot no account record uses (a slot left claimed by a failed add is reused). */
+    private static String nextFreeSlot() {
         Set<String> used = new Set<String>();
         for (Cloud_Storage_Account__c account : [
             SELECT Named_Credential__c
@@ -267,9 +287,9 @@ public with sharing class StorageAccountService {
         ]) {
             used.add(account.Named_Credential__c);
         }
-        for (Integer i = 1; i <= MAX_ACCOUNTS * 3; i++) {
-            String candidate = CREDENTIAL_PREFIX + i;
-            if (!used.contains(candidate) && !CredentialService.exists(candidate)) {
+        for (Integer n = 1; n <= MAX_ACCOUNTS; n++) {
+            String candidate = slotName(n);
+            if (!used.contains(candidate) && CredentialService.exists(candidate)) {
                 return candidate;
             }
         }

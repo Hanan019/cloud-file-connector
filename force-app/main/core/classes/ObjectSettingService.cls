@@ -100,7 +100,11 @@ public with sharing class ObjectSettingService {
         return options;
     }
 
-    /** Creates or updates the setting for one object (keyed by its API name). */
+    /**
+     * Creates (input.id empty) or updates (input.id set) the setting for one object. Each object has at most
+     * one setting (unique Object_API_Name__c), so it always goes to exactly one account. Adding an object that
+     * is already set up is refused instead of silently moving it; edit the existing setting to change it.
+     */
     public static Id saveSetting(ObjectData input) {
         ConnectorSettingsService.requireManage();
         ObjectOption target;
@@ -117,6 +121,18 @@ public with sharing class ObjectSettingService {
             [SELECT COUNT() FROM Cloud_Storage_Account__c WHERE Id = :input.accountId WITH USER_MODE] == 0
         ) {
             throw new ObjectSettingException(System.Label.CFC_Error_Account_Required);
+        }
+        List<Cloud_Object_Setting__c> existing = [
+            SELECT Id
+            FROM Cloud_Object_Setting__c
+            WHERE Object_API_Name__c = :target.value
+            WITH SYSTEM_MODE
+        ];
+        Id existingId = existing.isEmpty() ? null : existing[0].Id;
+        if (existingId != input.id) {
+            throw new ObjectSettingException(
+                LabelFormatter.format(System.Label.CFC_Error_Object_Configured, new List<Object>{ target.label })
+            );
         }
         Cloud_Object_Setting__c setting = new Cloud_Object_Setting__c(
             Name = target.label.left(80),

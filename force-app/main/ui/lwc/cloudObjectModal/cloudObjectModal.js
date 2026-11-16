@@ -219,6 +219,11 @@ export default class CloudObjectModal extends LightningModal {
         if (!valid) {
             return;
         }
-        this.close({ objectApiName: this.objectValue, accountId: this.accountValue, active: this.active });
+        this.close({
+            id: this.setting?.id,
+            objectApiName: this.objectValue,
+            accountId: this.accountValue,
+            active: this.active
+        });
     }
 }

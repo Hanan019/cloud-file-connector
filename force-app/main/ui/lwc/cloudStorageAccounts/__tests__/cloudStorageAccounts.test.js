@@ -8,7 +8,7 @@ import registerAccount from "@salesforce/apex/CloudConnectorAdminController.regi
 import getConnectUrl from "@salesforce/apex/CloudConnectorAdminController.getConnectUrl";
 import disconnectAccount from "@salesforce/apex/CloudConnectorAdminController.disconnectAccount";
 import removeAccount from "@salesforce/apex/CloudConnectorAdminController.removeAccount";
-import deleteAccountCredentials from "@salesforce/apex/CloudConnectorAdminController.deleteAccountCredentials";
+import releaseAccountCredentials from "@salesforce/apex/CloudConnectorAdminController.releaseAccountCredentials";
 import testAccount from "@salesforce/apex/CloudConnectorAdminController.testAccount";
 
 jest.mock("@salesforce/apex/CloudConnectorAdminController.getAccounts", () => ({ default: jest.fn() }), {
@@ -29,7 +29,7 @@ jest.mock("@salesforce/apex/CloudConnectorAdminController.disconnectAccount", ()
 jest.mock("@salesforce/apex/CloudConnectorAdminController.removeAccount", () => ({ default: jest.fn() }), {
     virtual: true
 });
-jest.mock("@salesforce/apex/CloudConnectorAdminController.deleteAccountCredentials", () => ({ default: jest.fn() }), {
+jest.mock("@salesforce/apex/CloudConnectorAdminController.releaseAccountCredentials", () => ({ default: jest.fn() }), {
     virtual: true
 });
 jest.mock("@salesforce/apex/CloudConnectorAdminController.testAccount", () => ({ default: jest.fn() }), {
@@ -140,7 +140,7 @@ describe("c-cloud-storage-accounts", () => {
         CloudAccountModal.open.mockResolvedValue({ name: "Sales", provider: "Google_Drive", rootFolderId: "" });
         prepareAccount.mockResolvedValue({ namedCredential: "CFC_Storage_1" });
         registerAccount.mockRejectedValue({ body: { message: "Insert failed" } });
-        deleteAccountCredentials.mockResolvedValue();
+        releaseAccountCredentials.mockResolvedValue();
 
         element.shadowRoot.querySelector(".add-button").click();
         await flush();
@@ -149,7 +149,7 @@ describe("c-cloud-storage-accounts", () => {
         await flush();
         await flush();
 
-        expect(deleteAccountCredentials).toHaveBeenCalledWith({ namedCredential: "CFC_Storage_1" });
+        expect(releaseAccountCredentials).toHaveBeenCalledWith({ namedCredential: "CFC_Storage_1" });
         expect(toast.mock.calls.at(-1)[0].detail.variant).toBe("error");
     });
 
@@ -211,7 +211,7 @@ describe("c-cloud-storage-accounts", () => {
         await flush();
 
         expect(removeAccount).toHaveBeenCalledWith({ accountId: NEW_ACCOUNT.id });
-        expect(deleteAccountCredentials).toHaveBeenCalledWith({ namedCredential: "CFC_Storage_1" });
+        expect(releaseAccountCredentials).toHaveBeenCalledWith({ namedCredential: "CFC_Storage_1" });
     });
 
     it("tests the connection and shows errors as toasts", async () => {

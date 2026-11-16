@@ -96,8 +96,8 @@ Global settings (cloudConnectorSettings)   Storage accounts (cloudStorageAccount
 - **Global settings (ADR-0009):** Active, delay, size cap, attempts, delete-after-verify, share-with-link and the
   Auth Provider name stay in `Cloud_Connector_Setting__mdt` "Default", saved through the Apex Metadata API and
   confirmed by reading back.
-- **Storage accounts (ADR-0010, ADR-0011):** the app creates each account's External + Named Credential
-  (`CFC_Storage_<n>`) and grants its principal to the org permission set **Cloud Connector Storage Access**.
+- **Storage accounts (ADR-0010, ADR-0011, ADR-0013):** the package ships three credential slots
+  (`CFC_Storage_<n>`, callouts enabled); "Add account" claims a free slot, points it at the provider and grants its principal to the org permission set **Cloud Connector Storage Access**.
   Credentials and the account record are written in two calls because Salesforce forbids mixing setup and
   record DML in one transaction. Disconnect removes tokens only; Remove is blocked while objects use the account.
 - **Objects (ADR-0011):** any object that supports files can be routed to an account; inactive rows are kept but

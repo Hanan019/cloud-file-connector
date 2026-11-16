@@ -30,7 +30,7 @@ jest.mock("@salesforce/apex/CloudConnectorAdminController.disconnectAccount", ()
 jest.mock("@salesforce/apex/CloudConnectorAdminController.removeAccount", () => ({ default: jest.fn() }), {
     virtual: true
 });
-jest.mock("@salesforce/apex/CloudConnectorAdminController.deleteAccountCredentials", () => ({ default: jest.fn() }), {
+jest.mock("@salesforce/apex/CloudConnectorAdminController.releaseAccountCredentials", () => ({ default: jest.fn() }), {
     virtual: true
 });
 jest.mock("@salesforce/apex/CloudConnectorAdminController.testAccount", () => ({ default: jest.fn() }), {

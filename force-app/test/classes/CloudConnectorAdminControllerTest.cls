@@ -73,14 +73,14 @@ private class CloudConnectorAdminControllerTest {
             connectUrl = CloudConnectorAdminController.getConnectUrl(accountId);
             CloudConnectorAdminController.disconnectAccount(accountId);
             cleanup = CloudConnectorAdminController.removeAccount(accountId);
-            CloudConnectorAdminController.deleteAccountCredentials(cleanup);
+            CloudConnectorAdminController.releaseAccountCredentials(cleanup);
         }
 
         Assert.areEqual(FakeCredentialGateway.AUTH_URL, connectUrl);
         Assert.areEqual(CloudConnectorAdminController.settingsTabUrl(), fake.lastAuthInput.returnUrl);
         Assert.areEqual('lightning/n/Cloud_Connector_Settings', fake.lastAuthInput.returnUrl, 'relative path only');
         Assert.areEqual('CFC_Storage_1', cleanup);
-        Assert.isTrue(fake.calls.contains('deleteExternal:CFC_Storage_1_EC'));
+        Assert.isTrue(fake.calls.contains('updateExternal:CFC_Storage_1_EC/Custom'), String.valueOf(fake.calls));
     }
 
     @IsTest
@@ -116,7 +116,7 @@ private class CloudConnectorAdminControllerTest {
                             CloudConnectorAdminController.removeAccount(missing);
                         }
                         when 'delete' {
-                            CloudConnectorAdminController.deleteAccountCredentials('CFC_Storage_1');
+                            CloudConnectorAdminController.releaseAccountCredentials('CFC_Storage_1');
                         }
                     }
                 } catch (AuraHandledException e) {

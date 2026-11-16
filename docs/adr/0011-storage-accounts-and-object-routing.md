@@ -1,6 +1,6 @@
 # ADR-0011: Storage accounts and per-object routing as records, managed in the app
 
-Date: 2026-11-05 · Status: Accepted · Changes ADR-0004 (who creates credentials) and ADR-0009 (what lives in CMDT)
+Date: 2026-11-05 · Status: Accepted (decision 2 superseded by ADR-0013) · Changes ADR-0004 (who creates credentials) and ADR-0009 (what lives in CMDT)
 
 ## Context
 
@@ -26,7 +26,8 @@ Up to now one Named Credential, one root folder and a comma list of enabled obje
    `Root_Folder_Id__c` and `Provider__c` were removed from the CMDT (not yet released, so no upgrade path
    is needed; `scripts/apex/migrate-to-accounts.apex` converts dev orgs).
 
-2. **The app creates the credentials.** "Add account" builds an OAuth External Credential (browser flow,
+2. **The app creates the credentials** (superseded by ADR-0013: the package ships credential slots and
+   the app claims one, because credentials created from Apex can't be enabled for callouts). "Add account" builds an OAuth External Credential (browser flow,
    the org's Auth Provider from `Auth_Provider__c`, the provider's scope) with one named principal, and a
    Named Credential, through `ConnectApi.NamedCredentials`. Provider specifics (callout URL, scope) come
    from `StorageProviderFactory.credentialTemplate()`, so core stays provider-agnostic. Only the Auth
@@ -38,7 +39,7 @@ Up to now one Named Credential, one root folder and a comma list of enabled obje
    - Add: `prepareAccount` (validate, create credentials, grant access) → `registerAccount` (record).
    - Remove: `removeAccount` (record, blocked while objects use it) → `deleteAccountCredentials`.
 
-   Step 2 only accepts app-named credentials (`CFC_Storage_<n>`) that exist and aren't registered, so the
+   Step 2 only accepts packaged slots (`CFC_Storage_<n>`, ADR-0013) that exist and aren't registered, so the
    API can't be used to register or delete foreign credentials.
 
 4. **Disconnect** removes the stored tokens of the principal (`deleteCredential`); the account and its
@@ -64,7 +65,7 @@ All changes need the custom permission `Cloud_Connector_Manage_Settings` (in `Cl
 - Users who attach files need **Cloud Connector Storage Access** (or principal access some other way).
   A later option: run transfers as one integration user (e.g. a platform event subscriber with a
   configured running user) so uploaders need no credential access.
-- A failure between step 1 and step 2 leaves unregistered `CFC_Storage_<n>` credentials; the next Add
+- A failure between step 1 and step 2 leaves a claimed but unregistered slot; the UI releases it, and the next Add
   skips names that exist, and an admin can delete them in Setup.
 - The object list can be long in orgs with many clouds installed (759 in the dev org); it is cached and
   searchable.

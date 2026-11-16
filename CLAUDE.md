@@ -43,7 +43,7 @@ record with a link and preview. Goal: cut Salesforce file storage. It will ship 
     as reference copies without secrets; each org sets them up in Setup (`docs/SETUP_GOOGLE_DRIVE.md`).
 11. **Dedicated assets only.** Never reuse an OAuth client, Auth Provider, External/Named Credential or
     permission set from another integration (e.g.
-    `DocumentAI_Callout`, `GoogleWorkspaceAuthProvider`). Use only this app's own assets: credentials it creates per storage account (`CFC_Storage_<n>`, ADR-0011) and, in the dev org, `Google_Drive*` (ADR-0007).
+    `DocumentAI_Callout`, `GoogleWorkspaceAuthProvider`). Use only this app's own assets: the packaged credential slots it claims per storage account (`CFC_Storage_<n>`, ADR-0013) and, in the dev org, `Google_Drive*` (ADR-0007).
 
 ## Folder map
 

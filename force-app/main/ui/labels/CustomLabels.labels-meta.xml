@@ -756,4 +756,12 @@
         <shortDescription>Required field marker</shortDescription>
         <value>required</value>
     </labels>
+    <labels>
+        <fullName>CFC_Error_Object_Configured</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Object already set up</shortDescription>
+        <value>{0} is already set up. Edit it to change its storage account.</value>
+    </labels>
 </CustomLabels>

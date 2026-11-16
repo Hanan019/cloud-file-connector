@@ -14,12 +14,18 @@ public with sharing class ConnectApiCredentialGateway implements ICredentialGate
         return ConnectApi.NamedCredentials.getOAuthCredentialAuthUrl(input);
     }
 
-    public ConnectApi.ExternalCredential createExternalCredential(ConnectApi.ExternalCredentialInput input) {
-        return ConnectApi.NamedCredentials.createExternalCredential(input);
+    public ConnectApi.ExternalCredential updateExternalCredential(
+        String developerName,
+        ConnectApi.ExternalCredentialInput input
+    ) {
+        return ConnectApi.NamedCredentials.updateExternalCredential(developerName, input);
     }
 
-    public ConnectApi.NamedCredential createNamedCredential(ConnectApi.NamedCredentialInput input) {
-        return ConnectApi.NamedCredentials.createNamedCredential(input);
+    public ConnectApi.NamedCredential updateNamedCredential(
+        String developerName,
+        ConnectApi.NamedCredentialInput input
+    ) {
+        return ConnectApi.NamedCredentials.updateNamedCredential(developerName, input);
     }
 
     public void deleteCredential(String externalCredential, String principalName) {
@@ -28,13 +34,5 @@ public with sharing class ConnectApiCredentialGateway implements ICredentialGate
             principalName,
             ConnectApi.CredentialPrincipalType.NamedPrincipal
         );
-    }
-
-    public void deleteNamedCredential(String developerName) {
-        ConnectApi.NamedCredentials.deleteNamedCredential(developerName);
-    }
-
-    public void deleteExternalCredential(String developerName) {
-        ConnectApi.NamedCredentials.deleteExternalCredential(developerName);
     }
 }

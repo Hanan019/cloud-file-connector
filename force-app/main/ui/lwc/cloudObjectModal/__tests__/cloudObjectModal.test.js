@@ -98,7 +98,12 @@ describe("c-cloud-object-modal", () => {
         stubValidity(element);
         $(element, ".save-button").click();
 
-        expect(closed).toHaveBeenCalledWith({ objectApiName: "Account", accountId: ACCOUNTS[0].value, active: true });
+        expect(closed).toHaveBeenCalledWith({
+            id: undefined,
+            objectApiName: "Account",
+            accountId: ACCOUNTS[0].value,
+            active: true
+        });
     });
 
     it("supports arrow keys and Enter", async () => {
@@ -169,7 +174,13 @@ describe("c-cloud-object-modal", () => {
     });
 
     it("edits an existing setting without the picker", async () => {
-        const setting = { objectApiName: "Lead", objectLabel: "Lead", accountId: ACCOUNTS[0].value, active: false };
+        const setting = {
+            id: "a3C000000000001AAA",
+            objectApiName: "Lead",
+            objectLabel: "Lead",
+            accountId: ACCOUNTS[0].value,
+            active: false
+        };
         const { element, closed } = await render({ setting });
 
         expect(getAvailableObjects).not.toHaveBeenCalled();
@@ -177,7 +188,12 @@ describe("c-cloud-object-modal", () => {
         expect($(element, ".edit-object").textContent).toBe("Lead (Lead)");
 
         $(element, ".save-button").click();
-        expect(closed).toHaveBeenCalledWith({ objectApiName: "Lead", accountId: ACCOUNTS[0].value, active: false });
+        expect(closed).toHaveBeenCalledWith({
+            id: setting.id,
+            objectApiName: "Lead",
+            accountId: ACCOUNTS[0].value,
+            active: false
+        });
     });
 
     it("returns nothing on cancel", async () => {

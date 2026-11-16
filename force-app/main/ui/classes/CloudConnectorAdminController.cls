@@ -98,9 +98,9 @@ public with sharing class CloudConnectorAdminController {
 
     /** Remove, step 2: deletes the app-created credentials in their own transaction. */
     @AuraEnabled
-    public static void deleteAccountCredentials(String namedCredential) {
+    public static void releaseAccountCredentials(String namedCredential) {
         try {
-            StorageAccountService.deleteAccountCredentials(namedCredential);
+            StorageAccountService.releaseAccountCredentials(namedCredential);
         } catch (Exception e) {
             throw toAuraException(e);
         }
@@ -159,9 +159,7 @@ public with sharing class CloudConnectorAdminController {
     /** Settings tab path without the leading '/', which Salesforce adds to the return URL. Namespace-aware. */
     @TestVisible
     private static String settingsTabUrl() {
-        String className = CloudConnectorAdminController.class.getName();
-        String prefix = className.contains('.') ? className.substringBefore('.') + '__' : '';
-        return 'lightning/n/' + prefix + SETTINGS_TAB;
+        return 'lightning/n/' + PackageNamespace.prefix() + SETTINGS_TAB;
     }
 
     private static AuraHandledException toAuraException(Exception e) {

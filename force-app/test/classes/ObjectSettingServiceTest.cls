@@ -31,7 +31,7 @@ private class ObjectSettingServiceTest {
     }
 
     @IsTest
-    static void saveCreatesThenUpdatesBySameObject() {
+    static void saveCreatesThenEditsAndNeverAddsTheSameObjectTwice() {
         Cloud_Storage_Account__c first = TestDataFactory.createAccount(null);
         Cloud_Storage_Account__c second = new Cloud_Storage_Account__c(
             Name = 'Second',
@@ -43,12 +43,30 @@ private class ObjectSettingServiceTest {
         insert second;
 
         System.runAs(admin('cfcobj1')) {
-            ObjectSettingService.saveSetting(input('account', first.Id, true));
-            ObjectSettingService.saveSetting(input('Account', second.Id, false));
+            Id settingId = ObjectSettingService.saveSetting(input('account', first.Id, true));
+            // Adding the same object again (second tab, direct API call) must not move it silently.
+            try {
+                ObjectSettingService.saveSetting(input('Account', second.Id, true));
+                Assert.fail('Expected ObjectSettingException: already set up');
+            } catch (ObjectSettingService.ObjectSettingException e) {
+                Assert.isTrue(e.getMessage().startsWith('Account'), e.getMessage());
+            }
+            // Editing an object with another setting's Id is refused too.
+            ObjectSettingService.ObjectData wrongId = input('Lead', second.Id, true);
+            wrongId.id = settingId;
+            try {
+                ObjectSettingService.saveSetting(wrongId);
+                Assert.fail('Expected ObjectSettingException: Id belongs to another object');
+            } catch (ObjectSettingService.ObjectSettingException e) {
+                Assert.isTrue(e.getMessage().startsWith('Lead'), e.getMessage());
+            }
+            ObjectSettingService.ObjectData edit = input('Account', second.Id, false);
+            edit.id = settingId;
+            Assert.areEqual(settingId, ObjectSettingService.saveSetting(edit), 'Edit keeps the record');
         }
 
         List<ObjectSettingService.ObjectData> settings = ObjectSettingService.listSettings();
-        Assert.areEqual(1, settings.size(), 'Upsert by object API name');
+        Assert.areEqual(1, settings.size(), 'One setting per object');
         Assert.areEqual('Account', settings[0].objectApiName, 'Stored with the real API name');
         Assert.areEqual(second.Id, settings[0].accountId);
         Assert.areEqual('Second', settings[0].accountName);

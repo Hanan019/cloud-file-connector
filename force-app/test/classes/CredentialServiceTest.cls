@@ -44,10 +44,10 @@ private class CredentialServiceTest {
     }
 
     @IsTest
-    static void createCredentialsBuildsOAuthExternalAndNamedCredential() {
+    static void configureSlotTurnsTheSlotIntoAnOAuthCredential() {
         FakeCredentialGateway fake = useFake();
 
-        Id principalId = CredentialService.createCredentials(
+        Id principalId = CredentialService.configureSlot(
             'CFC_Storage_1',
             'CFC_Storage_1_EC',
             'Cloud Connector Sales',
@@ -58,6 +58,7 @@ private class CredentialServiceTest {
         Assert.areEqual(FakeCredentialGateway.PRINCIPAL_ID, principalId);
         ConnectApi.ExternalCredentialInput external = fake.lastExternalInput;
         Assert.areEqual('CFC_Storage_1_EC', external.developerName);
+        Assert.areEqual('Cloud Connector Sales', external.masterLabel);
         Assert.areEqual(ConnectApi.CredentialAuthenticationProtocol.OAuth, external.authenticationProtocol);
         Map<String, String> parameters = new Map<String, String>();
         for (ConnectApi.ExternalCredentialParameterInput parameter : external.parameters) {
@@ -78,34 +79,46 @@ private class CredentialServiceTest {
         Assert.isTrue(named.calloutOptions.generateAuthorizationHeader);
         Assert.isFalse(named.calloutOptions.allowMergeFieldsInBody);
         Assert.areEqual(
-            new List<String>{ 'createExternal:CFC_Storage_1_EC', 'createNamed:CFC_Storage_1' },
-            fake.calls,
-            'External Credential first: the Named Credential points to it'
+            new List<String>{
+                'updateExternal:CFC_Storage_1_EC/OAuth',
+                'updateNamed:CFC_Storage_1/https://api.example.com'
+            },
+            fake.calls
         );
     }
 
     @IsTest
-    static void connectUrlDisconnectAndDelete() {
+    static void releaseSlotSignsOutAndResetsTheSlot() {
+        FakeCredentialGateway fake = useFake();
+        fake.failDisconnect = true; // never signed in: release still resets the slot
+
+        CredentialService.releaseSlot('CFC_Storage_2', 'CFC_Storage_2_EC', 'Cloud Connector storage slot 2');
+
+        Assert.areEqual(
+            new List<String>{
+                'disconnect:CFC_Storage_2_EC/IntegrationUser',
+                'updateExternal:CFC_Storage_2_EC/Custom',
+                'updateNamed:CFC_Storage_2/' + CredentialService.SLOT_URL
+            },
+            fake.calls
+        );
+        Assert.isTrue(fake.lastExternalInput.parameters.isEmpty(), 'No Auth Provider or scope left');
+        Assert.areEqual('Cloud Connector storage slot 2', fake.lastNamedInput.masterLabel);
+    }
+
+    @IsTest
+    static void connectUrlAndDisconnect() {
         FakeCredentialGateway fake = useFake();
 
-        String url = CredentialService.connectUrl('Test_Drive_EC', 'IntegrationUser', 'https://return.example');
+        String url = CredentialService.connectUrl('Test_Drive_EC', 'IntegrationUser', 'lightning/n/Tab');
         CredentialService.disconnect('Test_Drive_EC', 'IntegrationUser');
-        CredentialService.deleteCredentials('CFC_Storage_1', 'CFC_Storage_1_EC');
 
         Assert.areEqual(FakeCredentialGateway.AUTH_URL, url);
         Assert.areEqual('Test_Drive_EC', fake.lastAuthInput.externalCredential);
         Assert.areEqual('IntegrationUser', fake.lastAuthInput.principalName);
         Assert.areEqual(ConnectApi.CredentialPrincipalType.NamedPrincipal, fake.lastAuthInput.principalType);
-        Assert.areEqual('https://return.example', fake.lastAuthInput.returnUrl);
-        Assert.areEqual(
-            new List<String>{
-                'disconnect:Test_Drive_EC/IntegrationUser',
-                'deleteNamed:CFC_Storage_1',
-                'deleteExternal:CFC_Storage_1_EC'
-            },
-            fake.calls,
-            'Named Credential is deleted before the External Credential it depends on'
-        );
+        Assert.areEqual('lightning/n/Tab', fake.lastAuthInput.returnUrl);
+        Assert.areEqual(new List<String>{ 'disconnect:Test_Drive_EC/IntegrationUser' }, fake.calls);
     }
 
     @IsTest
@@ -129,12 +142,12 @@ private class CredentialServiceTest {
             reached++;
         }
         try {
-            gateway.createExternalCredential(new ConnectApi.ExternalCredentialInput());
+            gateway.updateExternalCredential('Any', new ConnectApi.ExternalCredentialInput());
         } catch (Exception e) {
             reached++;
         }
         try {
-            gateway.createNamedCredential(new ConnectApi.NamedCredentialInput());
+            gateway.updateNamedCredential('Any', new ConnectApi.NamedCredentialInput());
         } catch (Exception e) {
             reached++;
         }
@@ -143,16 +156,6 @@ private class CredentialServiceTest {
         } catch (Exception e) {
             reached++;
         }
-        try {
-            gateway.deleteNamedCredential('Any');
-        } catch (Exception e) {
-            reached++;
-        }
-        try {
-            gateway.deleteExternalCredential('Any');
-        } catch (Exception e) {
-            reached++;
-        }
-        Assert.areEqual(8, reached, 'ConnectApi rejects every call in data-isolated tests');
+        Assert.areEqual(6, reached, 'ConnectApi rejects every call in data-isolated tests');
     }
 }

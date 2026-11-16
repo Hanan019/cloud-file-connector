@@ -10,7 +10,7 @@ External Credential or Named Credential from another integration, and don't let 
 | ----------------------------- | ----------------------------------------------------------------------------------------- |
 | Google Cloud project / client | dedicated to Cloud File Connector                                                         |
 | Auth Provider                 | `Google_Drive_Auth`                                                                       |
-| Storage accounts (up to 3)    | created in the app: `CFC_Storage_<n>` credentials                                         |
+| Storage accounts (up to 3)    | added in the app; each uses a packaged slot `CFC_Storage_<n>`                             |
 | Permission sets               | `Cloud_File_Connector_Admin`, `Cloud_File_Connector_User`, Cloud Connector Storage Access |
 
 ## 1. Google Cloud (dedicated project and client)
@@ -59,7 +59,7 @@ In an org that installed the managed package (before security review), first tur
 ## 4. Storage accounts (up to 3, ADR-0011)
 
 1. **Storage accounts** card → **Add account** → name (e.g. "Sales Drive"), provider Google Drive, optional root
-   folder id → **Save**. The app creates the account's External + Named Credential (`CFC_Storage_<n>`) and gives
+   folder id → **Save**. The app claims a free packaged credential slot (`CFC_Storage_<n>`, ADR-0013) and gives
    its sign-in to the permission set **Cloud Connector Storage Access**, assigned to you.
 2. Row menu → **Connect** → sign in with the Google account that will own the files → you come back to the
    Settings tab. Status shows **Connected**.
@@ -92,18 +92,20 @@ account, routes Lead and Contact to it and fills the new folder keys. The old cr
 
 ## Troubleshooting
 
-| Symptom                                                 | Cause / fix                                                                                                                                               |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Id_Token_Error: Missing id_token`                      | `openid` missing from the External Credential or principal Scope                                                                                          |
-| Issuer error after login                                | Token Issuer must be `https://accounts.google.com`                                                                                                        |
-| `redirect_uri_mismatch`                                 | Callback URL from step 2 not added to the Google client                                                                                                   |
-| 401 on callouts                                         | Principal not authenticated or refresh token missing — revoke the app at myaccount.google.com → Security → Third-party connections and authenticate again |
-| 403 `accessNotConfigured`                               | Drive API not enabled in the new Google project                                                                                                           |
-| "no principal access"                                   | Uploading user lacks **Cloud Connector Storage Access**                                                                                                   |
-| Settings tab: "Still saving…" warning                   | Check Setup → Deployment Status. In package installs, enable the Apex Settings option in step 5                                                           |
-| Settings tab is read-only / Connect disabled            | User lacks `Cloud_File_Connector_Admin` (custom permission `Cloud_Connector_Manage_Settings`)                                                             |
-| Transfers fail with "sharing the link failed"           | The Google Workspace admin blocks sharing outside the domain. Allow it for this account, or turn `Share_With_Link__c` off                                 |
-| Google "400. That's an error … malformed" after Connect | See below: "Connect ends on Google 400"                                                                                                                   |
+| Symptom                                                                               | Cause / fix                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Id_Token_Error: Missing id_token`                                                    | `openid` missing from the External Credential or principal Scope                                                                                                                                                      |
+| Issuer error after login                                                              | Token Issuer must be `https://accounts.google.com`                                                                                                                                                                    |
+| `redirect_uri_mismatch`                                                               | Callback URL from step 2 not added to the Google client                                                                                                                                                               |
+| 401 on callouts                                                                       | Principal not authenticated or refresh token missing — revoke the app at myaccount.google.com → Security → Third-party connections and authenticate again                                                             |
+| 403 `accessNotConfigured`                                                             | Drive API not enabled in the new Google project                                                                                                                                                                       |
+| "no principal access"                                                                 | Uploading user lacks **Cloud Connector Storage Access**                                                                                                                                                               |
+| Settings tab: "Still saving…" warning                                                 | Check Setup → Deployment Status. In package installs, enable the Apex Settings option in step 5                                                                                                                       |
+| Settings tab is read-only / Connect disabled                                          | User lacks `Cloud_File_Connector_Admin` (custom permission `Cloud_Connector_Manage_Settings`)                                                                                                                         |
+| "Callout blocked for named credential … Enabled for Callouts"                         | The account's Named Credential has callouts off. Packaged slots are enabled; credentials created by builds before ADR-0013 are not. Setup → Named Credentials → the credential → Edit → tick **Enabled for Callouts** |
+| Google "Error 403: access_denied … has not completed the Google verification process" | The OAuth consent screen is in **Testing** and the Google account isn't a test user. Add it under Google Auth Platform → Audience → Test users, or **Publish app** (step 1.3)                                         |
+| Transfers fail with "sharing the link failed"                                         | The Google Workspace admin blocks sharing outside the domain. Allow it for this account, or turn `Share_With_Link__c` off                                                                                             |
+| Google "400. That's an error … malformed" after Connect                               | See below: "Connect ends on Google 400"                                                                                                                                                                               |
 
 ### Connect ends on Google "400. That's an error … malformed"
 

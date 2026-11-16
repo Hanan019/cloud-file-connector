@@ -10,7 +10,7 @@ import registerAccount from "@salesforce/apex/CloudConnectorAdminController.regi
 import getConnectUrl from "@salesforce/apex/CloudConnectorAdminController.getConnectUrl";
 import disconnectAccount from "@salesforce/apex/CloudConnectorAdminController.disconnectAccount";
 import removeAccount from "@salesforce/apex/CloudConnectorAdminController.removeAccount";
-import deleteAccountCredentials from "@salesforce/apex/CloudConnectorAdminController.deleteAccountCredentials";
+import releaseAccountCredentials from "@salesforce/apex/CloudConnectorAdminController.releaseAccountCredentials";
 import testAccount from "@salesforce/apex/CloudConnectorAdminController.testAccount";
 
 import SECTION_ACCOUNTS from "@salesforce/label/c.CFC_Section_Accounts";
@@ -149,7 +149,7 @@ export default class CloudStorageAccounts extends LightningElement {
                 await registerAccount({ ...input, namedCredential: setup.namedCredential });
             } catch (e) {
                 // Don't leave unregistered credentials behind; they would use up a CFC_Storage_<n> name.
-                await deleteAccountCredentials({ namedCredential: setup.namedCredential }).catch(() => {});
+                await releaseAccountCredentials({ namedCredential: setup.namedCredential }).catch(() => {});
                 throw e;
             }
             this.toast(ACCOUNT_ADDED, "success");
@@ -214,7 +214,7 @@ export default class CloudStorageAccounts extends LightningElement {
                 // Record first, then the app-created credentials, in separate transactions (ADR-0011).
                 const credential = await removeAccount({ accountId: row.id });
                 if (credential) {
-                    await deleteAccountCredentials({ namedCredential: credential });
+                    await releaseAccountCredentials({ namedCredential: credential });
                 }
                 this.toast(ACCOUNT_REMOVED, "success");
             });

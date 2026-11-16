@@ -51,7 +51,7 @@ or open `https://login.salesforce.com/packaging/installPackage.apexp?p0=04t...` 
 4. **Permission sets**: `Cloud_File_Connector_Admin` to admins (includes custom permission
    `Cloud_Connector_Manage_Settings`), `Cloud_File_Connector_User` to users.
 5. App Launcher → **Cloud Connector** → Settings: choose the Auth Provider, **Add account** (the app creates
-   External + Named Credential `CFC_Storage_<n>`), **Connect**, **Test connection**, **Add object**, turn
+   packaged credential slot `CFC_Storage_<n>`, ADR-0013), **Connect**, **Test connection**, **Add object**, turn
    Active on.
 6. **Cloud Connector Storage Access** (org-owned permission set the app creates when the first account is
    added and assigns to that admin): assign it to every user who attaches files to configured objects
@@ -69,7 +69,8 @@ or open `https://login.salesforce.com/packaging/installPackage.apexp?p0=04t...` 
 | Tests           | `force-app/test` (tests, `TestDataFactory`, callout mocks, `FakeCredentialGateway`, `FakeSettingsDeployer`)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Not packaged**: the Auth Provider (holds the client secret). Created at runtime by the app, per org:
-External/Named Credentials `CFC_Storage_<n>` and permission set **Cloud Connector Storage Access**
+the claimed slot is released (not deleted: the External/Named Credentials `CFC_Storage_1` to `_3` are package
+components) and permission set **Cloud Connector Storage Access**
 (ADR-0011). `unpackaged/` keeps reference copies of the dev org's hand-made credentials, without secrets
 (ADR-0004, ADR-0007).
 
