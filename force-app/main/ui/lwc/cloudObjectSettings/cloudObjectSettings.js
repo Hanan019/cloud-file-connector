@@ -1,4 +1,5 @@
 import { LightningElement, api } from "lwc";
+import { NavigationMixin } from "lightning/navigation";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
 import LightningConfirm from "lightning/confirm";
 import CloudObjectModal from "c/cloudObjectModal";
@@ -25,12 +26,21 @@ import COL_ACTIVE from "@salesforce/label/c.CFC_Col_Active";
 import ACTIVE from "@salesforce/label/c.CFC_Active";
 import INACTIVE from "@salesforce/label/c.CFC_Inactive";
 import LOADING from "@salesforce/label/c.CFC_Loading";
+import ACTION_RECORD_PAGE from "@salesforce/label/c.CFC_Action_Record_Page";
+import RECORD_PAGE_HINT from "@salesforce/label/c.CFC_Record_Page_Hint";
+import OPEN_RECORD_PAGES from "@salesforce/label/c.CFC_Open_Record_Pages";
+
+/** Setup page that lists an object's Lightning Record Pages (same path in every org). */
+export function recordPagesUrl(objectApiName) {
+    return `/lightning/setup/ObjectManager/${encodeURIComponent(objectApiName)}/LightningPages/view`;
+}
 
 /**
  * Objects card: which objects move their files and to which storage account. Any object that supports
- * files can be added (ADR-0011).
+ * files can be added (ADR-0011). Apps can't edit record pages, so the card guides the admin to add the
+ * Cloud Files card in Lightning App Builder (ADR-0014).
  */
-export default class CloudObjectSettings extends LightningElement {
+export default class CloudObjectSettings extends NavigationMixin(LightningElement) {
     @api canEdit = false;
 
     labels = {
@@ -60,6 +70,7 @@ export default class CloudObjectSettings extends LightningElement {
                 typeAttributes: {
                     rowActions: [
                         { label: EDIT, name: "edit" },
+                        { label: ACTION_RECORD_PAGE, name: "recordPage" },
                         { label: REMOVE, name: "remove" }
                     ]
                 }
@@ -125,6 +136,8 @@ export default class CloudObjectSettings extends LightningElement {
         const { action, row } = event.detail;
         if (action.name === "edit") {
             await this.openEditor(row);
+        } else if (action.name === "recordPage") {
+            this.openRecordPages(row.objectApiName);
         } else if (action.name === "remove") {
             await this.remove(row);
         }
@@ -148,7 +161,11 @@ export default class CloudObjectSettings extends LightningElement {
         }
         await this.run(async () => {
             await saveObjectSetting({ settingJson: JSON.stringify(result) });
-            this.toast(OBJECT_SAVED, "success");
+            if (setting) {
+                this.toast(OBJECT_SAVED, "success");
+            } else {
+                this.showRecordPageHint(result.objectApiName);
+            }
         });
     }
 
@@ -177,6 +194,27 @@ export default class CloudObjectSettings extends LightningElement {
         }
         await this.load();
         this.dispatchEvent(new CustomEvent("objectschange"));
+    }
+
+    /** Opens Setup on the object's Lightning Record Pages, where the admin adds the Cloud Files card. */
+    openRecordPages(objectApiName) {
+        this[NavigationMixin.Navigate]({
+            type: "standard__webPage",
+            attributes: { url: recordPagesUrl(objectApiName) }
+        });
+    }
+
+    /** After adding an object: files move from now on, but its record page needs the Cloud Files card. */
+    showRecordPageHint(objectApiName) {
+        this.dispatchEvent(
+            new ShowToastEvent({
+                title: SECTION_OBJECTS,
+                message: RECORD_PAGE_HINT,
+                messageData: [objectApiName, { url: recordPagesUrl(objectApiName), label: OPEN_RECORD_PAGES }],
+                variant: "success",
+                mode: "sticky"
+            })
+        );
     }
 
     toast(message, variant) {

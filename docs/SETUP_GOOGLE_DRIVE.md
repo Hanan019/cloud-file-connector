@@ -76,7 +76,16 @@ transfer job runs as the uploading user and needs access to the account's sign-i
 objects …) → choose the storage account → Active → **Save**. Files attached to that object now move to that
 account under `<root>/<Object>/<Record name> - <Id>`. Edit to switch account or pause one object; Remove to stop.
 
-Users need `Cloud_File_Connector_User` to see the **Cloud Files** card on record pages.
+**Show the files on the object's records (ADR-0014).** Salesforce doesn't let an app change record pages, so
+add the **Cloud Files** card once per object:
+
+1. After saving, click **Open its Lightning Record Pages** in the message, or use the row menu → **Add to record
+   page**. Or open any record of the object → gear icon → **Edit Page**.
+2. In Lightning App Builder, drag **Cloud Files** (Custom components) onto the page.
+3. **Save**, and **Activate** if asked (org default, app or profile).
+
+The card lists moved files with link and preview and lets users upload. Lead and Contact also have a Cloud Files
+related list. Users need `Cloud_File_Connector_User` to see the card.
 
 ## 6. Verify
 

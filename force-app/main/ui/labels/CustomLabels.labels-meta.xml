@@ -602,7 +602,8 @@
         <language>en_US</language>
         <protected>false</protected>
         <shortDescription>Objects help</shortDescription>
-        <value>Files attached to these objects move to the chosen storage account.</value>
+        <value
+        >Files attached to these objects move to the chosen storage account. To show them on records, add the Cloud Files card to each object's record page (row menu → Add to record page).</value>
     </labels>
     <labels>
         <fullName>CFC_Add_Object</fullName>
@@ -764,5 +765,30 @@
         <protected>false</protected>
         <shortDescription>Object already set up</shortDescription>
         <value>{0} is already set up. Edit it to change its storage account.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Action_Record_Page</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Add to record page</shortDescription>
+        <value>Add to record page</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Record_Page_Hint</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Record page hint</shortDescription>
+        <value
+        >{0} saved: its files now move to cloud storage. To show them on its records, edit the record page in Lightning App Builder, drag the Cloud Files card onto it and save. {1}</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Open_Record_Pages</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Open record pages</shortDescription>
+        <value>Open its Lightning Record Pages</value>
     </labels>
 </CustomLabels>
