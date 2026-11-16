@@ -75,6 +75,8 @@ Adding SharePoint = one new folder `providers/sharepoint` + one branch in each f
   the provider folder because it is provider-specific.
 - All text comes from Custom Labels `CFC_*`. Users need `Cloud_File_Connector_User` (object, fields, class).
 - Pending rows already carry file name and size (set when the row is created).
+- Status badge (icon + text) per row, Failed/Skipped reason as visible text, first 10 rows then "View all",
+  toast after upload, "still moving" hint when polling stops. Background polls don't show the spinner.
 
 ### Cloud Connector app (admin)
 
@@ -104,6 +106,8 @@ Global settings (cloudConnectorSettings)   Storage accounts (cloudStorageAccount
 - Every change needs the custom permission `Cloud_Connector_Manage_Settings` (in `Cloud_File_Connector_Admin`);
   others see the tab read-only. `ISettingsDeployer` and `ICredentialGateway` let tests replace the Metadata API
   and ConnectApi, which don't run in Apex tests. Shared UI helpers live in `cloudConnectorUtils`.
+- A **Get started** card (admins) shows the setup order until an account is connected and an object is added.
+  The child cards report `accountsload` / `objectsload` after each load, so the container needs no extra calls.
 
 ## 4. Data model
 
