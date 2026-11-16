@@ -38,6 +38,7 @@ public without sharing class FileTransferService {
                 SELECT Id, Title, FileExtension, ContentSize
                 FROM ContentDocument
                 WHERE Id IN :parentIdByDocumentId.keySet()
+                WITH SYSTEM_MODE
             ]
         );
         List<Cloud_File__c> rows = new List<Cloud_File__c>();
@@ -65,7 +66,7 @@ public without sharing class FileTransferService {
             }
             rows.add(row);
         }
-        insert rows;
+        Database.insert(rows, AccessLevel.SYSTEM_MODE);
         return rows;
     }
 
@@ -78,6 +79,7 @@ public without sharing class FileTransferService {
             SELECT Id, Status__c, Attempts__c, Parent_Record_Id__c, Source_Content_Document_Id__c, Provider__c
             FROM Cloud_File__c
             WHERE Id = :cloudFileId
+            WITH SYSTEM_MODE
             LIMIT 1
         ];
         if (rows.isEmpty()) {
@@ -123,12 +125,13 @@ public without sharing class FileTransferService {
         cloudFile.Provider__c = account.Provider__c;
         cloudFile.Storage_Account__c = account.Id;
         Id parentId = (Id) cloudFile.Parent_Record_Id__c;
-        String objectName = parentId.getSObjectType().getDescribe().getName();
+        String objectName = String.valueOf(parentId.getSObjectType());
 
         List<ContentVersion> versions = [
             SELECT Id, Title, FileExtension, ContentSize, Checksum, ContentDocumentId
             FROM ContentVersion
             WHERE ContentDocumentId = :cloudFile.Source_Content_Document_Id__c AND IsLatest = TRUE
+            WITH SYSTEM_MODE
             LIMIT 1
         ];
         if (versions.isEmpty()) {
@@ -211,7 +214,7 @@ public without sharing class FileTransferService {
 
     /** Loads the file body in its own query so it is the only large value in heap. */
     private StorageFile upload(Id versionId, String folderId, String fileName, String mimeType) {
-        Blob body = [SELECT VersionData FROM ContentVersion WHERE Id = :versionId].VersionData;
+        Blob body = [SELECT VersionData FROM ContentVersion WHERE Id = :versionId WITH SYSTEM_MODE].VersionData;
         return provider.upload(folderId, fileName, mimeType, body);
     }
 
@@ -224,6 +227,7 @@ public without sharing class FileTransferService {
             SELECT LinkedEntityId
             FROM ContentDocumentLink
             WHERE ContentDocumentId = :documentId
+            WITH SYSTEM_MODE
         ]) {
             Boolean isUser = link.LinkedEntityId.getSObjectType() == User.SObjectType;
             if (!isUser && link.LinkedEntityId != parentId) {
@@ -247,6 +251,7 @@ public without sharing class FileTransferService {
             SELECT Id, Folder_Key__c, External_Folder_Id__c
             FROM Cloud_Folder__c
             WHERE Folder_Key__c IN :new List<String>{ objectKey, recordKey }
+            WITH SYSTEM_MODE
         ]) {
             if (String.isNotBlank(folder.External_Folder_Id__c)) {
                 cache.put(folder.Folder_Key__c, folder);
@@ -306,7 +311,8 @@ public without sharing class FileTransferService {
     /** "<Name> - <Id>". Uses the object's name field, so it works for any enabled object. */
     private static String recordFolderName(Id parentId, String objectName) {
         String nameField = null;
-        for (SObjectField field : parentId.getSObjectType().getDescribe().fields.getMap().values()) {
+        DescribeSObjectResult describe = parentId.getSObjectType().getDescribe(SObjectDescribeOptions.DEFERRED);
+        for (SObjectField field : describe.fields.getMap().values()) {
             if (field.getDescribe().isNameField()) {
                 nameField = field.getDescribe().getName();
                 break;
@@ -314,9 +320,15 @@ public without sharing class FileTransferService {
         }
         String name = null;
         if (nameField != null) {
-            // objectName and nameField come from describe, not user input.
-            SObject record = Database.query(
-                'SELECT ' + nameField + ' FROM ' + objectName + ' WHERE Id = :parentId LIMIT 1'
+            // objectName and nameField come from describe, not user input; escaped anyway.
+            SObject record = Database.queryWithBinds(
+                'SELECT ' +
+                    String.escapeSingleQuotes(nameField) +
+                    ' FROM ' +
+                    String.escapeSingleQuotes(objectName) +
+                    ' WHERE Id = :parentId LIMIT 1',
+                new Map<String, Object>{ 'parentId' => parentId },
+                AccessLevel.SYSTEM_MODE
             );
             name = (String) record.get(nameField);
         }
@@ -354,17 +366,17 @@ public without sharing class FileTransferService {
     private void saveResults(Cloud_File__c cloudFile) {
         if (!foldersToCache.isEmpty()) {
             // Cache only: a failure here must not block the transfer result.
-            Database.upsert(foldersToCache, Cloud_Folder__c.Folder_Key__c, false);
+            Database.upsert(foldersToCache, Cloud_Folder__c.Folder_Key__c, false, AccessLevel.SYSTEM_MODE);
         }
-        update cloudFile;
+        Database.update(cloudFile, AccessLevel.SYSTEM_MODE);
 
         if (documentToDelete != null) {
-            Database.DeleteResult result = Database.delete(documentToDelete, false);
+            Database.DeleteResult result = Database.delete(documentToDelete, false, AccessLevel.SYSTEM_MODE);
             if (!result.isSuccess()) {
                 cloudFile.Error_Message__c = ('Moved and verified, but the Salesforce file could not be deleted: ' +
                     result.getErrors()[0].getMessage())
                     .abbreviate(MAX_ERROR_LENGTH);
-                update cloudFile;
+                Database.update(cloudFile, AccessLevel.SYSTEM_MODE);
             }
         }
     }

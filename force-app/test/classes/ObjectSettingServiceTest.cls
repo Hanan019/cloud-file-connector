@@ -24,7 +24,7 @@ private class ObjectSettingServiceTest {
         Assert.isTrue(names.contains('Contact'));
         Assert.isTrue(names.contains('Account'));
         Assert.isFalse(names.contains('User'), 'Not a business record');
-        Assert.isFalse(names.contains(Cloud_File__c.SObjectType.getDescribe().getName()), 'Own objects excluded');
+        Assert.isFalse(names.contains(String.valueOf(Cloud_File__c.SObjectType)), 'Own objects excluded');
         for (Integer i = 1; i < options.size(); i++) {
             Assert.isTrue(options[i - 1].label.compareTo(options[i].label) <= 0, 'Sorted by label');
         }

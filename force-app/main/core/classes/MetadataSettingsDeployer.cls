@@ -5,7 +5,7 @@
  */
 public with sharing class MetadataSettingsDeployer implements ISettingsDeployer {
     public String deploy(Map<SObjectField, Object> values) {
-        String typeName = Cloud_Connector_Setting__mdt.SObjectType.getDescribe().getName().removeEnd('__mdt');
+        String typeName = String.valueOf(Cloud_Connector_Setting__mdt.SObjectType).removeEnd('__mdt');
         Metadata.CustomMetadata record = new Metadata.CustomMetadata();
         record.fullName = typeName + '.' + CloudConnectorSettings.DEFAULT_RECORD;
         record.label = CloudConnectorSettings.DEFAULT_RECORD;

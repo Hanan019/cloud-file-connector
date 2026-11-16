@@ -94,13 +94,16 @@ private class CredentialServiceTest {
     @IsTest
     static void releaseSlotSignsOutAndResetsTheSlot() {
         FakeCredentialGateway fake = useFake();
-        fake.failDisconnect = true; // never signed in: release still resets the slot
 
+        CredentialService.releaseSlot('CFC_Storage_2', 'CFC_Storage_2_EC', 'Cloud Connector storage slot 2');
+        Assert.isTrue(fake.calls.contains('disconnect:CFC_Storage_2_EC/IntegrationUser'), 'Signed in: sign out first');
+
+        fake.calls.clear();
+        fake.configured = false; // never signed in: nothing to sign out, the slot is still reset
         CredentialService.releaseSlot('CFC_Storage_2', 'CFC_Storage_2_EC', 'Cloud Connector storage slot 2');
 
         Assert.areEqual(
             new List<String>{
-                'disconnect:CFC_Storage_2_EC/IntegrationUser',
                 'updateExternal:CFC_Storage_2_EC/Custom',
                 'updateNamed:CFC_Storage_2/' + CredentialService.SLOT_URL
             },

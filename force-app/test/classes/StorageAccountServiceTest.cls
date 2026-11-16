@@ -72,15 +72,19 @@ private class StorageAccountServiceTest {
     @IsTest
     static void addAccountValidatesInputAndLimit() {
         setUp();
+        List<Cloud_Storage_Account__c> full = new List<Cloud_Storage_Account__c>();
         for (Integer i = 0; i < StorageAccountService.MAX_ACCOUNTS; i++) {
-            insert new Cloud_Storage_Account__c(
-                Name = 'A' + i,
-                Provider__c = 'Google_Drive',
-                Named_Credential__c = 'Existing_' + i,
-                External_Credential__c = 'Existing_' + i + '_EC',
-                Principal_Name__c = 'IntegrationUser'
+            full.add(
+                new Cloud_Storage_Account__c(
+                    Name = 'A' + i,
+                    Provider__c = 'Google_Drive',
+                    Named_Credential__c = 'Existing_' + i,
+                    External_Credential__c = 'Existing_' + i + '_EC',
+                    Principal_Name__c = 'IntegrationUser'
+                )
             );
         }
+        insert full;
 
         System.runAs(admin('cfcacct2')) {
             try {

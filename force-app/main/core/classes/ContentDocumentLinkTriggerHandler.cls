@@ -53,6 +53,7 @@ public without sharing class ContentDocumentLinkTriggerHandler {
             SELECT Id
             FROM ContentDocument
             WHERE Id IN :parentIdByDocumentId.keySet() AND FileType = :NOTE_FILE_TYPE
+            WITH SYSTEM_MODE
         ]) {
             parentIdByDocumentId.remove(document.Id);
         }
@@ -68,6 +69,7 @@ public without sharing class ContentDocumentLinkTriggerHandler {
             SELECT Source_Content_Document_Id__c
             FROM Cloud_File__c
             WHERE Source_Content_Document_Id__c IN :documentIds
+            WITH SYSTEM_MODE
         ]) {
             parentIdByDocumentId.remove((Id) existing.Source_Content_Document_Id__c);
         }

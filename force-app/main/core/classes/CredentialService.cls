@@ -98,10 +98,8 @@ public with sharing class CredentialService {
      * parameters, placeholder URL. The slot can then be claimed by the next account.
      */
     public static void releaseSlot(String namedCredential, String externalCredential, String label) {
-        try {
+        if (status(externalCredential, PRINCIPAL_NAME).configured) {
             gateway.deleteCredential(externalCredential, PRINCIPAL_NAME);
-        } catch (Exception e) {
-            // Never signed in: there are no tokens to remove.
         }
         gateway.updateExternalCredential(
             externalCredential,

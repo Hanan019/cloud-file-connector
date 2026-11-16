@@ -17,7 +17,6 @@ public class FakeCredentialGateway implements ICredentialGateway {
     public Boolean fail = false;
     public Boolean isOAuth = true;
     public Boolean configured = true;
-    public Boolean failDisconnect = false;
 
     public ConnectApi.OAuthCredentialAuthUrlInput lastAuthInput;
     public ConnectApi.ExternalCredentialInput lastExternalInput;
@@ -79,9 +78,6 @@ public class FakeCredentialGateway implements ICredentialGateway {
 
     public void deleteCredential(String externalCredential, String principalName) {
         calls.add('disconnect:' + externalCredential + '/' + principalName);
-        if (failDisconnect) {
-            throw new CredentialService.CredentialException('Not signed in');
-        }
     }
 
     private ConnectApi.ExternalCredentialPrincipal principal() {

@@ -71,10 +71,10 @@ public with sharing class ObjectSettingService {
     /** Objects users can attach files to, sorted by label. */
     public static List<ObjectOption> availableObjects() {
         Set<String> ownObjects = new Set<String>{
-            Cloud_File__c.SObjectType.getDescribe().getName().toLowerCase(),
-            Cloud_Folder__c.SObjectType.getDescribe().getName().toLowerCase(),
-            Cloud_Storage_Account__c.SObjectType.getDescribe().getName().toLowerCase(),
-            Cloud_Object_Setting__c.SObjectType.getDescribe().getName().toLowerCase()
+            String.valueOf(Cloud_File__c.SObjectType).toLowerCase(),
+            String.valueOf(Cloud_Folder__c.SObjectType).toLowerCase(),
+            String.valueOf(Cloud_Storage_Account__c.SObjectType).toLowerCase(),
+            String.valueOf(Cloud_Object_Setting__c.SObjectType).toLowerCase()
         };
         List<ObjectOption> options = new List<ObjectOption>();
         for (SObjectType type : ContentDocumentLink.LinkedEntityId.getDescribe().getReferenceTo()) {

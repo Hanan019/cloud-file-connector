@@ -6,6 +6,8 @@
  * "Cloud Connector Storage Access" and adds each new principal to it (ADR-0011).
  *
  * Setup objects only, so it runs in the same transaction as the credential creation (step 1 of Add account).
+ * System mode on purpose: callers have already checked Cloud_Connector_Manage_Settings, and the only
+ * permission set touched is the app's own org-owned one (never a packaged or customer permission set).
  */
 public with sharing class StorageAccessPermission {
     public static final String PERMISSION_SET_NAME = 'Cloud_Connector_Storage_Access';
@@ -51,6 +53,7 @@ public with sharing class StorageAccessPermission {
             SELECT Id
             FROM PermissionSet
             WHERE Name = :permissionSetName AND NamespacePrefix = NULL
+            WITH SYSTEM_MODE
             LIMIT 1
         ];
         if (!existing.isEmpty()) {
@@ -61,7 +64,7 @@ public with sharing class StorageAccessPermission {
             Label = permissionSetLabel,
             Description = 'Created by the Cloud Connector app. Lets users who upload files use the connected storage accounts. Assign to everyone who attaches files to configured objects.'
         );
-        insert permissionSet;
+        Database.insert(permissionSet, AccessLevel.SYSTEM_MODE);
         return permissionSet.Id;
     }
 

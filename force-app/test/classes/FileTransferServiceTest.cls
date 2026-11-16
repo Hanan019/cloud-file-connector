@@ -357,7 +357,7 @@ private class FileTransferServiceTest {
 
     @IsTest
     static void skipsObjectsNotEnabled() {
-        Cloud_Connector_Setting__mdt setting = useSettings();
+        useSettings();
         delete [SELECT Id FROM Cloud_Object_Setting__c WHERE Object_API_Name__c = 'Lead'];
         StorageRouting.reset();
         Lead lead = TestDataFactory.createLead();
