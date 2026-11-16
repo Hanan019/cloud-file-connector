@@ -96,6 +96,7 @@ export default class CloudObjectSettings extends NavigationMixin(LightningElemen
             }));
             this.accounts = (accounts || []).map((account) => ({ label: account.name, value: account.id }));
             this.error = undefined;
+            this.dispatchEvent(new CustomEvent("objectsload", { detail: { count: this.settings.length } }));
         } catch (e) {
             this.error = errorMessage(e);
         } finally {

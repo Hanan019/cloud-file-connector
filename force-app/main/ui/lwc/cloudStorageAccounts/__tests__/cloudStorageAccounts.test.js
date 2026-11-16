@@ -87,6 +87,7 @@ describe("c-cloud-storage-accounts", () => {
             "c.CFC_Status_Connected",
             "c.CFC_Status_Not_Connected"
         ]);
+        expect(table.data.map((row) => row.statusIcon)).toEqual(["utility:success", "utility:warning"]);
         // Jest returns label keys; placeholders are covered by cloudConnectorUtils tests.
         expect(element.shadowRoot.querySelector(".limit-text").textContent).toBe("c.CFC_Accounts_Limit");
     });
@@ -239,5 +240,16 @@ describe("c-cloud-storage-accounts", () => {
 
         const empty = await render([]);
         expect(empty.shadowRoot.querySelector(".no-accounts")).not.toBeNull();
+    });
+
+    it("reports account counts to the parent after loading", async () => {
+        getAccounts.mockResolvedValue([CONNECTED, NEW_ACCOUNT]);
+        const element = createElement("c-cloud-storage-accounts", { is: CloudStorageAccounts });
+        const handler = jest.fn();
+        element.addEventListener("accountsload", handler);
+        document.body.appendChild(element);
+        await flush();
+
+        expect(handler.mock.calls[0][0].detail).toEqual({ count: 2, connected: 1 });
     });
 });

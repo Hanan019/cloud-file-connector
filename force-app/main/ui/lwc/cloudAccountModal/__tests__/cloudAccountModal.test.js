@@ -152,6 +152,9 @@ describe("c-cloud-account-modal", () => {
         const { element } = await render({}, { options: [], defaultValue: null });
 
         expect($(element, ".no-auth-providers")).not.toBeNull();
+        expect($(element, ".no-auth-providers a.auth-link").getAttribute("href")).toBe(
+            "/lightning/setup/AuthProviders/home"
+        );
         expect($(element, ".auth-provider-input").value).toBeNull();
 
         getAuthProviders.mockRejectedValue({ body: { message: "No permission" } });

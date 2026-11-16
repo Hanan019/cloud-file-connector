@@ -1,5 +1,37 @@
 <template>
     <div class="slds-p-around_small">
+        <template lwc:if={showSetup}>
+            <lightning-card class="setup-card slds-m-bottom_small" title={labels.setupTitle} icon-name="standard:task">
+                <div class="slds-p-horizontal_medium">
+                    <p class="slds-text-color_weak slds-m-bottom_small">{labels.setupIntro}</p>
+                    <ol class="slds-list_ordered">
+                        <template for:each={setupSteps} for:item="step">
+                            <li key={step.key} class="setup-step slds-m-bottom_x-small" data-step={step.key}>
+                                <lightning-icon
+                                    class="slds-m-right_x-small"
+                                    icon-name={step.iconName}
+                                    variant={step.iconVariant}
+                                    size="x-small"
+                                    alternative-text={step.stateText}
+                                    title={step.stateText}
+                                ></lightning-icon>
+                                <span>{step.label}</span>
+                                <template lwc:if={step.isAuth}>
+                                    <a
+                                        class="auth-link slds-m-left_x-small"
+                                        href={authProvidersUrl}
+                                        target="_blank"
+                                        rel="noopener"
+                                        >{labels.openAuth}</a
+                                    >
+                                </template>
+                            </li>
+                        </template>
+                    </ol>
+                </div>
+            </lightning-card>
+        </template>
+
         <lightning-card title={labels.title} icon-name="standard:settings">
             <lightning-button-icon
                 slot="actions"
@@ -23,6 +55,21 @@
                     <template lwc:if={isReadOnly}>
                         <div class="read-only slds-notify slds-notify_alert slds-alert_warning" role="status">
                             <span>{labels.readOnly}</span>
+                        </div>
+                    </template>
+
+                    <template lwc:if={showInactiveWarning}>
+                        <div
+                            class="inactive-warning slds-notify slds-notify_alert slds-alert_warning slds-m-top_x-small"
+                            role="status"
+                        >
+                            <lightning-icon
+                                class="slds-m-right_x-small"
+                                icon-name="utility:warning"
+                                size="x-small"
+                                alternative-text={labels.inactiveWarning}
+                            ></lightning-icon>
+                            <span>{labels.inactiveWarning}</span>
                         </div>
                     </template>
 
@@ -134,11 +181,13 @@
                 max-accounts={maxAccounts}
                 providers={providers}
                 onaccountschange={handleAccountsChange}
+                onaccountsload={handleAccountsLoad}
             ></c-cloud-storage-accounts>
             <c-cloud-object-settings
                 class="slds-m-top_small"
                 can-edit={canEdit}
                 onobjectschange={handleObjectsChange}
+                onobjectsload={handleObjectsLoad}
             ></c-cloud-object-settings>
         </template>
     </div>

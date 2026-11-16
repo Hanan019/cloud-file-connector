@@ -62,7 +62,11 @@ export default class CloudStorageAccounts extends LightningElement {
         { label: COL_ACCOUNT, fieldName: "name" },
         { label: COL_PROVIDER, fieldName: "providerLabel" },
         { label: COL_EMAIL, fieldName: "email" },
-        { label: COL_STATUS, fieldName: "statusLabel" },
+        {
+            label: COL_STATUS,
+            fieldName: "statusLabel",
+            cellAttributes: { iconName: { fieldName: "statusIcon" }, iconPosition: "left" }
+        },
         { label: COL_OBJECTS, fieldName: "objectCount", type: "number", initialWidth: 100 },
         { type: "action", typeAttributes: { rowActions: (row, done) => done(this.rowActions(row)) } }
     ];
@@ -85,9 +89,12 @@ export default class CloudStorageAccounts extends LightningElement {
             const accounts = await getAccounts();
             this.accounts = (accounts || []).map((account) => ({
                 ...account,
-                statusLabel: account.connected ? STATUS_CONNECTED : STATUS_NOT_CONNECTED
+                statusLabel: account.connected ? STATUS_CONNECTED : STATUS_NOT_CONNECTED,
+                statusIcon: account.connected ? "utility:success" : "utility:warning"
             }));
             this.error = undefined;
+            const connected = this.accounts.filter((account) => account.connected).length;
+            this.dispatchEvent(new CustomEvent("accountsload", { detail: { count: this.accounts.length, connected } }));
         } catch (e) {
             this.error = errorMessage(e);
         } finally {

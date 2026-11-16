@@ -243,4 +243,50 @@ describe("c-cloud-connector-settings", () => {
         expect(getObjectSettings).toHaveBeenCalled();
         expect(getAccounts).toHaveBeenCalled();
     });
+
+    it("shows the Get started steps until an account is connected and an object is added", async () => {
+        getAccounts.mockResolvedValue([{ id: "a3B1", name: "Drive", connected: false, objectCount: 0 }]);
+        const element = await render();
+        await flush();
+
+        const steps = [...element.shadowRoot.querySelectorAll(".setup-step")];
+        expect(steps.map((step) => step.dataset.step)).toEqual(["auth", "account", "connect", "object", "page"]);
+        const states = steps.map((step) => step.querySelector("lightning-icon").alternativeText);
+        expect(states).toEqual([
+            "c.CFC_Step_Done",
+            "c.CFC_Step_Done",
+            "c.CFC_Step_Todo",
+            "c.CFC_Step_Todo",
+            "c.CFC_Step_Todo"
+        ]);
+        expect(element.shadowRoot.querySelector("a.auth-link").getAttribute("href")).toBe(
+            "/lightning/setup/AuthProviders/home"
+        );
+    });
+
+    it("hides the Get started steps once set up, and for read-only users", async () => {
+        getAccounts.mockResolvedValue([{ id: "a3B1", name: "Drive", connected: true, objectCount: 1 }]);
+        getObjectSettings.mockResolvedValue([
+            { id: "a3C1", objectApiName: "Lead", objectLabel: "Lead", accountName: "Drive", active: true }
+        ]);
+        let element = await render();
+        await flush();
+        expect(element.shadowRoot.querySelector(".setup-card")).toBeNull();
+
+        document.body.removeChild(element);
+        getAccounts.mockResolvedValue([]);
+        getObjectSettings.mockResolvedValue([]);
+        element = await render({ ...SETTINGS, canEdit: false });
+        await flush();
+        expect(element.shadowRoot.querySelector(".setup-card")).toBeNull();
+    });
+
+    it("warns while moving files is off", async () => {
+        let element = await render();
+        expect(element.shadowRoot.querySelector(".inactive-warning").textContent).toContain("c.CFC_Inactive_Warning");
+
+        document.body.removeChild(element);
+        element = await render({ ...SETTINGS, active: true });
+        expect(element.shadowRoot.querySelector(".inactive-warning")).toBeNull();
+    });
 });

@@ -206,4 +206,17 @@ describe("c-cloud-object-settings", () => {
 
         expect(element.shadowRoot.querySelector(".load-error").textContent).toBe("No access");
     });
+
+    it("reports the object count to the parent after loading", async () => {
+        getObjectSettings.mockResolvedValue([LEAD]);
+        getAccounts.mockResolvedValue([ACCOUNT]);
+        const element = createElement("c-cloud-object-settings", { is: CloudObjectSettings });
+        const handler = jest.fn();
+        element.addEventListener("objectsload", handler);
+        document.body.appendChild(element);
+        await flush();
+        await flush();
+
+        expect(handler.mock.calls[0][0].detail).toEqual({ count: 1 });
+    });
 });

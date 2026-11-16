@@ -14,7 +14,8 @@ import FIELD_AUTH_PROVIDER from "@salesforce/label/c.CFC_Field_Auth_Provider";
 import HELP_AUTH_PROVIDER from "@salesforce/label/c.CFC_Help_Auth_Provider";
 import NO_AUTH_PROVIDER from "@salesforce/label/c.CFC_Error_Auth_Provider";
 import LOADING from "@salesforce/label/c.CFC_Loading";
-import { errorMessage } from "c/cloudConnectorUtils";
+import OPEN_AUTH from "@salesforce/label/c.CFC_Setup_Open_Auth";
+import { errorMessage, AUTH_PROVIDERS_URL } from "c/cloudConnectorUtils";
 
 /**
  * "Add account" dialog. The Auth Provider list holds the org's Auth Providers whose type fits the chosen
@@ -37,8 +38,10 @@ export default class CloudAccountModal extends LightningModal {
         authProvider: FIELD_AUTH_PROVIDER,
         helpAuthProvider: HELP_AUTH_PROVIDER,
         noAuthProvider: NO_AUTH_PROVIDER,
-        loading: LOADING
+        loading: LOADING,
+        openAuth: OPEN_AUTH
     };
+    authProvidersUrl = AUTH_PROVIDERS_URL;
 
     name = "";
     rootFolderId = "";

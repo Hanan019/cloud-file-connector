@@ -1,4 +1,6 @@
 import { LightningElement, api } from "lwc";
+import { ShowToastEvent } from "lightning/platformShowToastEvent";
+import { formatLabel } from "c/cloudConnectorUtils";
 import getFiles from "@salesforce/apex/CloudFileController.getFiles";
 
 import CLOUD_FILES from "@salesforce/label/c.CFC_Cloud_Files";
@@ -13,10 +15,26 @@ import STATUS_PENDING from "@salesforce/label/c.CFC_Status_Pending";
 import STATUS_FAILED from "@salesforce/label/c.CFC_Status_Failed";
 import STATUS_SKIPPED from "@salesforce/label/c.CFC_Status_Skipped";
 import LOAD_ERROR from "@salesforce/label/c.CFC_Load_Error";
+import VIEW_ALL from "@salesforce/label/c.CFC_View_All";
+import SHOW_LESS from "@salesforce/label/c.CFC_Show_Less";
+import FILES_UPLOADED from "@salesforce/label/c.CFC_Files_Uploaded";
+import STILL_MOVING from "@salesforce/label/c.CFC_Still_Moving";
 
 /** While a file is moving, reload every POLL_MS, at most MAX_POLLS times (≈ 3 minutes). */
 export const POLL_MS = 5000;
 export const MAX_POLLS = 36;
+/** Rows shown before "View all". */
+export const PAGE_SIZE = 10;
+/** Same limit as CloudFileController.MAX_ROWS. */
+export const MAX_ROWS = 200;
+
+/** Badge per status; text + icon, so color is never the only signal. */
+const STATUS = {
+    Pending: { label: STATUS_PENDING, icon: "utility:sync" },
+    In_Progress: { label: STATUS_PENDING, icon: "utility:sync" },
+    Failed: { label: STATUS_FAILED, icon: "utility:error", reasonClass: "slds-text-color_error" },
+    Skipped: { label: STATUS_SKIPPED, icon: "utility:info", reasonClass: "slds-text-color_weak" }
+};
 
 const ICON_BY_EXTENSION = {
     pdf: "doctype:pdf",
@@ -68,16 +86,22 @@ export default class CloudFileList extends LightningElement {
         noFiles: NO_FILES,
         preview: PREVIEW,
         openInStorage: OPEN_IN_STORAGE,
-        close: CLOSE
+        close: CLOSE,
+        stillMoving: STILL_MOVING
     };
 
     files = [];
     error;
     isLoading = false;
     selected;
+    showAll = false;
+    pollTimedOut = false;
 
     pollTimer;
     pollCount = 0;
+    /** "dialog" or "link": where to move focus after the next render (preview opened / closed). */
+    focusTarget;
+    lastPreviewId;
 
     connectedCallback() {
         this.load();
@@ -87,8 +111,30 @@ export default class CloudFileList extends LightningElement {
         this.stopPolling();
     }
 
+    renderedCallback() {
+        if (this.focusTarget === "dialog") {
+            this.template.querySelector(".close-button")?.focus();
+        } else if (this.focusTarget === "link") {
+            this.template.querySelector(`a.file-link[data-id="${this.lastPreviewId}"]`)?.focus();
+        }
+        this.focusTarget = undefined;
+    }
+
     get cardTitle() {
-        return `${CLOUD_FILES} (${this.files.length})`;
+        const count = this.files.length >= MAX_ROWS ? `${MAX_ROWS}+` : this.files.length;
+        return `${CLOUD_FILES} (${count})`;
+    }
+
+    get visibleFiles() {
+        return this.showAll ? this.files : this.files.slice(0, PAGE_SIZE);
+    }
+
+    get hasMore() {
+        return this.files.length > PAGE_SIZE;
+    }
+
+    get toggleLabel() {
+        return this.showAll ? SHOW_LESS : formatLabel(VIEW_ALL, [this.files.length]);
     }
 
     get hasFiles() {
@@ -99,8 +145,9 @@ export default class CloudFileList extends LightningElement {
         return !this.isLoading && !this.error && !this.hasFiles;
     }
 
-    async load() {
-        this.isLoading = true;
+    /** background = poll: keep the list on screen without a spinner flashing every few seconds. */
+    async load(background = false) {
+        this.isLoading = !background;
         try {
             const rows = await getFiles({ recordId: this.recordId });
             this.files = (rows || []).map((row) => this.toView(row));
@@ -116,26 +163,21 @@ export default class CloudFileList extends LightningElement {
     toView(row) {
         const status = row.Status__c;
         const extension = (row.File_Extension__c || "").toLowerCase();
-        let statusText = "";
-        if (status === "Pending" || status === "In_Progress") {
-            statusText = STATUS_PENDING;
-        } else if (status === "Failed") {
-            statusText = STATUS_FAILED;
-        } else if (status === "Skipped") {
-            statusText = STATUS_SKIPPED;
-        }
+        const badge = STATUS[status];
         return {
             id: row.Id,
             name: row.File_Name__c || row.Id,
             iconName: ICON_BY_EXTENSION[extension] || "doctype:attachment",
             size: formatSize(row.Size_Bytes__c),
-            movedOn: row.Moved_On__c,
+            date: row.Moved_On__c || row.CreatedDate,
             webUrl: row.Web_Url__c,
             previewUrl: row.Preview_Url__c,
             isMoved: status === "Moved" && !!row.Web_Url__c,
             isPending: status === "Pending" || status === "In_Progress",
-            statusText,
-            reason: status === "Failed" || status === "Skipped" ? row.Error_Message__c : undefined
+            statusText: badge?.label,
+            statusIcon: badge?.icon,
+            reason: badge?.reasonClass ? row.Error_Message__c : undefined,
+            reasonClass: `file-reason slds-text-body_small slds-line-clamp_small ${badge?.reasonClass || ""}`
         };
     }
 
@@ -143,12 +185,13 @@ export default class CloudFileList extends LightningElement {
     schedulePoll() {
         this.stopPolling();
         const moving = this.files.some((file) => file.isPending);
-        if (!moving || this.pollCount >= MAX_POLLS) {
+        this.pollTimedOut = moving && this.pollCount >= MAX_POLLS;
+        if (!moving || this.pollTimedOut) {
             return;
         }
         this.pollCount += 1;
         // eslint-disable-next-line @lwc/lwc/no-async-operation
-        this.pollTimer = setTimeout(() => this.load(), POLL_MS);
+        this.pollTimer = setTimeout(() => this.load(true), POLL_MS);
     }
 
     stopPolling() {
@@ -163,15 +206,37 @@ export default class CloudFileList extends LightningElement {
         this.load();
     }
 
-    handleUploadFinished() {
+    handleUploadFinished(event) {
+        const count = event.detail?.files?.length || 0;
+        if (count) {
+            this.dispatchEvent(
+                new ShowToastEvent({
+                    title: CLOUD_FILES,
+                    message: formatLabel(FILES_UPLOADED, [count]),
+                    variant: "success"
+                })
+            );
+        }
         this.pollCount = 0;
         this.load();
+    }
+
+    handleToggleAll() {
+        this.showAll = !this.showAll;
     }
 
     handlePreview(event) {
         event.preventDefault();
         const id = event.currentTarget.dataset.id;
-        this.selected = this.files.find((file) => file.id === id);
+        const file = this.files.find((row) => row.id === id);
+        if (!file?.previewUrl) {
+            // No embeddable preview (e.g. link sharing off): open the file in cloud storage instead.
+            window.open(file?.webUrl, "_blank", "noopener");
+            return;
+        }
+        this.selected = file;
+        this.lastPreviewId = id;
+        this.focusTarget = "dialog";
     }
 
     handleOpenInStorage() {
@@ -182,6 +247,7 @@ export default class CloudFileList extends LightningElement {
 
     handleClosePreview() {
         this.selected = undefined;
+        this.focusTarget = "link";
     }
 
     handleModalKeydown(event) {

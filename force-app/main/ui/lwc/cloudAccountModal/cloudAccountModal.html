@@ -35,7 +35,12 @@
                 <lightning-spinner size="small" alternative-text={labels.loading}></lightning-spinner>
             </template>
             <template lwc:if={hasNoAuthProviders}>
-                <p class="slds-text-color_error slds-m-top_xx-small no-auth-providers">{labels.noAuthProvider}</p>
+                <p class="slds-text-color_error slds-m-top_xx-small no-auth-providers" role="alert">
+                    {labels.noAuthProvider}
+                    <a class="auth-link slds-m-left_x-small" href={authProvidersUrl} target="_blank" rel="noopener"
+                        >{labels.openAuth}</a
+                    >
+                </p>
             </template>
             <template lwc:if={loadError}>
                 <p class="slds-text-color_error slds-m-top_xx-small load-error" role="alert">{loadError}</p>

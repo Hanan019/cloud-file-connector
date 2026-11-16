@@ -1,5 +1,5 @@
 import { createElement } from "@lwc/engine-dom";
-import CloudFileList, { formatSize, POLL_MS, MAX_POLLS } from "c/cloudFileList";
+import CloudFileList, { formatSize, POLL_MS, MAX_POLLS, PAGE_SIZE } from "c/cloudFileList";
 import getFiles from "@salesforce/apex/CloudFileController.getFiles";
 
 jest.mock("@salesforce/apex/CloudFileController.getFiles", () => ({ default: jest.fn() }), { virtual: true });
@@ -66,9 +66,56 @@ describe("c-cloud-file-list", () => {
         const icons = [...element.shadowRoot.querySelectorAll("lightning-icon")].map((i) => i.iconName);
         expect(icons).toEqual(["doctype:pdf", "doctype:zip"]);
 
-        const status = element.shadowRoot.querySelector(".file-status");
-        expect(status.textContent).toContain("c.CFC_Status_Skipped");
-        expect(status.title).toBe(SKIPPED.Error_Message__c);
+        const status = element.shadowRoot.querySelector("lightning-badge.file-status");
+        expect(status.label).toBe("c.CFC_Status_Skipped");
+        expect(status.iconName).toBe("utility:info");
+        // The reason is visible text, not only a tooltip.
+        const reason = element.shadowRoot.querySelector(".file-reason");
+        expect(reason.textContent).toBe(SKIPPED.Error_Message__c);
+    });
+
+    it("shows a failed file with its error and the upload date", async () => {
+        getFiles.mockResolvedValue([
+            {
+                ...PENDING,
+                Status__c: "Failed",
+                Error_Message__c: "Drive returned 403",
+                CreatedDate: "2026-11-05T09:00:00.000Z"
+            }
+        ]);
+        const element = render();
+        await flush();
+
+        expect(element.shadowRoot.querySelector("lightning-badge.file-status").iconName).toBe("utility:error");
+        const reason = element.shadowRoot.querySelector(".file-reason");
+        expect(reason.textContent).toBe("Drive returned 403");
+        expect(reason.className).toContain("slds-text-color_error");
+        expect(element.shadowRoot.querySelector("lightning-formatted-date-time").value).toBe(
+            "2026-11-05T09:00:00.000Z"
+        );
+    });
+
+    it("shows the first rows and a View all button when there are many files", async () => {
+        const rows = Array.from({ length: PAGE_SIZE + 2 }, (_, i) => ({ ...MOVED, Id: `a0100000000000${i}AAA` }));
+        getFiles.mockResolvedValue(rows);
+        const element = render();
+        await flush();
+
+        expect(element.shadowRoot.querySelectorAll("li")).toHaveLength(PAGE_SIZE);
+        const toggle = element.shadowRoot.querySelector("lightning-button.toggle-all");
+        expect(toggle.label).toBe("c.CFC_View_All");
+
+        toggle.click();
+        await flush();
+        expect(element.shadowRoot.querySelectorAll("li")).toHaveLength(PAGE_SIZE + 2);
+        expect(toggle.label).toBe("c.CFC_Show_Less");
+    });
+
+    it("hides View all when the list is short", async () => {
+        getFiles.mockResolvedValue([MOVED]);
+        const element = render();
+        await flush();
+        expect(element.shadowRoot.querySelector("lightning-button.toggle-all")).toBeNull();
     });
 
     it("shows the empty state", async () => {
@@ -135,10 +182,12 @@ describe("c-cloud-file-list", () => {
         const element = render();
         await flush();
 
-        expect(element.shadowRoot.querySelector(".file-status").textContent).toContain("c.CFC_Status_Pending");
+        expect(element.shadowRoot.querySelector(".file-status").label).toBe("c.CFC_Status_Pending");
         expect(element.shadowRoot.querySelector("a.file-link")).toBeNull();
 
         jest.advanceTimersByTime(POLL_MS);
+        // Background reload: the list stays, no spinner.
+        expect(element.shadowRoot.querySelector("lightning-spinner")).toBeNull();
         await flush();
 
         expect(getFiles).toHaveBeenCalledTimes(2);
@@ -152,8 +201,9 @@ describe("c-cloud-file-list", () => {
     it("stops polling after the maximum number of tries", async () => {
         jest.useFakeTimers({ doNotFake: ["nextTick"] });
         getFiles.mockResolvedValue([PENDING]);
-        render();
+        const element = render();
         await flush();
+        expect(element.shadowRoot.querySelector(".still-moving")).toBeNull();
 
         for (let i = 0; i < MAX_POLLS + 3; i++) {
             jest.advanceTimersByTime(POLL_MS);
@@ -162,6 +212,50 @@ describe("c-cloud-file-list", () => {
         }
 
         expect(getFiles).toHaveBeenCalledTimes(MAX_POLLS + 1);
+        expect(element.shadowRoot.querySelector(".still-moving").textContent).toContain("c.CFC_Still_Moving");
+    });
+
+    it("confirms an upload with a toast", async () => {
+        getFiles.mockResolvedValue([]);
+        const element = render();
+        await flush();
+        const handler = jest.fn();
+        element.addEventListener("lightning__showtoast", handler);
+
+        element.shadowRoot
+            .querySelector("lightning-file-upload")
+            .dispatchEvent(new CustomEvent("uploadfinished", { detail: { files: [{}, {}] } }));
+        await flush();
+
+        expect(handler).toHaveBeenCalledTimes(1);
+        expect(handler.mock.calls[0][0].detail.variant).toBe("success");
+        expect(getFiles).toHaveBeenCalledTimes(2);
+    });
+
+    it("opens the file in cloud storage when it has no embeddable preview", async () => {
+        getFiles.mockResolvedValue([{ ...MOVED, Preview_Url__c: null }]);
+        const openSpy = jest.spyOn(window, "open").mockImplementation(() => null);
+        const element = render();
+        await flush();
+
+        element.shadowRoot.querySelector("a.file-link").click();
+        await flush();
+
+        expect(openSpy).toHaveBeenCalledWith(MOVED.Web_Url__c, "_blank", "noopener");
+        expect(element.shadowRoot.querySelector("section[role='dialog']")).toBeNull();
+        openSpy.mockRestore();
+    });
+
+    it("closes the preview with the header close button", async () => {
+        getFiles.mockResolvedValue([MOVED]);
+        const element = render();
+        await flush();
+        element.shadowRoot.querySelector("a.file-link").click();
+        await flush();
+
+        element.shadowRoot.querySelector("lightning-button-icon.header-close").click();
+        await flush();
+        expect(element.shadowRoot.querySelector("section[role='dialog']")).toBeNull();
     });
 
     it("reloads after an upload and on refresh", async () => {

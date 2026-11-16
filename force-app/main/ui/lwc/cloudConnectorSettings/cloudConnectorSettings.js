@@ -1,6 +1,6 @@
 import { LightningElement } from "lwc";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
-import { errorMessage } from "c/cloudConnectorUtils";
+import { errorMessage, AUTH_PROVIDERS_URL } from "c/cloudConnectorUtils";
 import getSettings from "@salesforce/apex/CloudConnectorAdminController.getSettings";
 import saveSettings from "@salesforce/apex/CloudConnectorAdminController.saveSettings";
 
@@ -23,6 +23,17 @@ import SAVE_SLOW from "@salesforce/label/c.CFC_Save_Slow";
 import READ_ONLY from "@salesforce/label/c.CFC_Read_Only";
 import LOADING from "@salesforce/label/c.CFC_Loading";
 import REFRESH from "@salesforce/label/c.CFC_Refresh";
+import INACTIVE_WARNING from "@salesforce/label/c.CFC_Inactive_Warning";
+import SETUP_TITLE from "@salesforce/label/c.CFC_Setup_Title";
+import SETUP_INTRO from "@salesforce/label/c.CFC_Setup_Intro";
+import SETUP_OPEN_AUTH from "@salesforce/label/c.CFC_Setup_Open_Auth";
+import STEP_AUTH from "@salesforce/label/c.CFC_Setup_Step_Auth";
+import STEP_ACCOUNT from "@salesforce/label/c.CFC_Setup_Step_Account";
+import STEP_CONNECT from "@salesforce/label/c.CFC_Setup_Step_Connect";
+import STEP_OBJECT from "@salesforce/label/c.CFC_Setup_Step_Object";
+import STEP_PAGE from "@salesforce/label/c.CFC_Setup_Step_Page";
+import STEP_DONE from "@salesforce/label/c.CFC_Step_Done";
+import STEP_TODO from "@salesforce/label/c.CFC_Step_Todo";
 
 /** After Save, read settings back every SAVE_POLL_MS until they match, at most SAVE_MAX_POLLS times. */
 export const SAVE_POLL_MS = 2000;
@@ -66,8 +77,17 @@ export default class CloudConnectorSettings extends LightningElement {
         cancel: CANCEL,
         readOnly: READ_ONLY,
         loading: LOADING,
-        refresh: REFRESH
+        refresh: REFRESH,
+        inactiveWarning: INACTIVE_WARNING,
+        setupTitle: SETUP_TITLE,
+        setupIntro: SETUP_INTRO,
+        openAuth: SETUP_OPEN_AUTH
     };
+    authProvidersUrl = AUTH_PROVIDERS_URL;
+
+    /** Reported by the child cards after each load; drive the "Get started" steps. */
+    accountSummary;
+    objectCount;
 
     saved;
     draft;
@@ -129,6 +149,46 @@ export default class CloudConnectorSettings extends LightningElement {
 
     get isDirty() {
         return !!this.draft && JSON.stringify(normalize(this.draft)) !== JSON.stringify(this.saved);
+    }
+
+    /** Saved (not draft) value: nothing moves until the admin turns it on and saves. */
+    get showInactiveWarning() {
+        return !!this.saved && this.saved.active !== true;
+    }
+
+    /** First-run guide until an account is connected and an object is set up (ADR-0014 order). */
+    get showSetup() {
+        const { accountSummary, objectCount } = this;
+        if (!this.canEdit || !accountSummary || objectCount === undefined) {
+            return false;
+        }
+        return accountSummary.connected === 0 || objectCount === 0;
+    }
+
+    get setupSteps() {
+        const hasAccount = this.accountSummary?.count > 0;
+        const steps = [
+            { key: "auth", label: STEP_AUTH, done: hasAccount, isAuth: true },
+            { key: "account", label: STEP_ACCOUNT, done: hasAccount },
+            { key: "connect", label: STEP_CONNECT, done: this.accountSummary?.connected > 0 },
+            { key: "object", label: STEP_OBJECT, done: this.objectCount > 0 },
+            // The app can't read record pages, so this step never shows as done (ADR-0014).
+            { key: "page", label: STEP_PAGE, done: false }
+        ];
+        return steps.map((step) => ({
+            ...step,
+            iconName: step.done ? "utility:success" : "utility:clock",
+            iconVariant: step.done ? "success" : "",
+            stateText: step.done ? STEP_DONE : STEP_TODO
+        }));
+    }
+
+    handleAccountsLoad(event) {
+        this.accountSummary = event.detail;
+    }
+
+    handleObjectsLoad(event) {
+        this.objectCount = event.detail?.count;
     }
 
     get saveDisabled() {

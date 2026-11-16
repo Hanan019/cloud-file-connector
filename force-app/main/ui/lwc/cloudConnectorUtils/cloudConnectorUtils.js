@@ -3,6 +3,9 @@
  */
 import UNLIMITED from "@salesforce/label/c.CFC_Unlimited";
 
+/** Setup list of the org's Auth Providers (same relative path in every org). */
+export const AUTH_PROVIDERS_URL = "/lightning/setup/AuthProviders/home";
+
 /** "9043238934" bytes → "8.4 GB". null/undefined → "unlimited". */
 export function formatBytes(bytes) {
     if (bytes === null || bytes === undefined) {

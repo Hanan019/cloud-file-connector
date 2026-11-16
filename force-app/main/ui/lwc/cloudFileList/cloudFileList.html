@@ -22,12 +22,12 @@
             </template>
 
             <template lwc:if={error}>
-                <p class="slds-text-color_error slds-m-top_small" role="alert">{error}</p>
+                <p class="load-error slds-text-color_error slds-m-top_small" role="alert">{error}</p>
             </template>
 
             <template lwc:if={hasFiles}>
                 <ul class="slds-has-dividers_bottom-space slds-m-top_small">
-                    <template for:each={files} for:item="file">
+                    <template for:each={visibleFiles} for:item="file">
                         <li key={file.id} class="slds-item">
                             <div class="slds-media slds-media_center">
                                 <div class="slds-media__figure">
@@ -39,20 +39,20 @@
                                             class="file-link slds-truncate"
                                             href={file.webUrl}
                                             data-id={file.id}
-                                            title={labels.preview}
+                                            title={file.name}
                                             onclick={handlePreview}
                                             >{file.name}</a
                                         >
                                     </template>
                                     <template lwc:else>
-                                        <span class="slds-truncate">{file.name}</span>
+                                        <span class="slds-truncate" title={file.name}>{file.name}</span>
                                     </template>
-                                    <p class="slds-text-body_small slds-text-color_weak">
+                                    <div class="slds-text-body_small slds-text-color_weak">
                                         <span>{file.size}</span>
-                                        <template lwc:if={file.movedOn}>
+                                        <template lwc:if={file.date}>
                                             <span> · </span>
                                             <lightning-formatted-date-time
-                                                value={file.movedOn}
+                                                value={file.date}
                                                 year="numeric"
                                                 month="short"
                                                 day="numeric"
@@ -61,14 +61,37 @@
                                             ></lightning-formatted-date-time>
                                         </template>
                                         <template lwc:if={file.statusText}>
-                                            <span class="file-status" title={file.reason}> · {file.statusText}</span>
+                                            <lightning-badge
+                                                class="file-status slds-m-left_x-small"
+                                                label={file.statusText}
+                                                icon-name={file.statusIcon}
+                                            ></lightning-badge>
                                         </template>
-                                    </p>
+                                    </div>
+                                    <template lwc:if={file.reason}>
+                                        <p class={file.reasonClass} title={file.reason}>{file.reason}</p>
+                                    </template>
                                 </div>
                             </div>
                         </li>
                     </template>
                 </ul>
+                <template lwc:if={hasMore}>
+                    <div class="slds-text-align_center slds-m-vertical_x-small">
+                        <lightning-button
+                            class="toggle-all"
+                            variant="base"
+                            label={toggleLabel}
+                            onclick={handleToggleAll}
+                        ></lightning-button>
+                    </div>
+                </template>
+            </template>
+
+            <template lwc:if={pollTimedOut}>
+                <p class="still-moving slds-text-body_small slds-text-color_weak slds-m-vertical_x-small" role="status">
+                    {labels.stillMoving}
+                </p>
             </template>
 
             <template lwc:if={showEmpty}>
@@ -87,6 +110,15 @@
             onkeydown={handleModalKeydown}
         >
             <div class="slds-modal__container">
+                <lightning-button-icon
+                    class="header-close slds-modal__close"
+                    icon-name="utility:close"
+                    variant="bare-inverse"
+                    size="large"
+                    alternative-text={labels.close}
+                    title={labels.close}
+                    onclick={handleClosePreview}
+                ></lightning-button-icon>
                 <div class="slds-modal__header">
                     <h1 id="cfc-preview-title" class="slds-modal__title slds-hyphenate slds-truncate">
                         {selected.name}

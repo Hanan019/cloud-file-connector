@@ -399,7 +399,7 @@
         <language>en_US</language>
         <protected>false</protected>
         <shortDescription>No accounts</shortDescription>
-        <value>No accounts found for this named credential.</value>
+        <value>No storage accounts yet. Click Add account to add one.</value>
     </labels>
     <labels>
         <fullName>CFC_Accounts_Help</fullName>
@@ -643,7 +643,7 @@
         <language>en_US</language>
         <protected>false</protected>
         <shortDescription>No objects</shortDescription>
-        <value>No objects configured yet.</value>
+        <value>No objects yet. Click Add object to choose whose files move.</value>
     </labels>
     <labels>
         <fullName>CFC_Object_Saved</fullName>
@@ -790,5 +790,125 @@
         <protected>false</protected>
         <shortDescription>Open record pages</shortDescription>
         <value>Open its Lightning Record Pages</value>
+    </labels>
+    <labels>
+        <fullName>CFC_View_All</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Cloud Files: show all rows</shortDescription>
+        <value>View all ({0})</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Show_Less</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Cloud Files: show first rows only</shortDescription>
+        <value>Show less</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Files_Uploaded</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Cloud Files: toast after upload</shortDescription>
+        <value>{0} file(s) uploaded. If cloud storage is on for this object, they move in a few seconds.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Still_Moving</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Cloud Files: polling stopped while files still move</shortDescription>
+        <value>Some files are still moving. Click Refresh to check again.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Inactive_Warning</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: shown while moving is off</shortDescription>
+        <value>Files are not moving: Move files automatically is off. Turn it on and save.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Setup_Title</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: first-run guide title</shortDescription>
+        <value>Get started</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Setup_Intro</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: first-run guide intro</shortDescription>
+        <value>Do these steps in order. This card goes away once an account is connected and an object is added.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Setup_Open_Auth</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: link to Auth Providers in Setup</shortDescription>
+        <value>Open Auth Providers</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Setup_Step_Auth</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: step 1</shortDescription>
+        <value>Create an Auth Provider for your storage provider in Setup (see the setup guide).</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Setup_Step_Account</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: step 2</shortDescription>
+        <value>Add a storage account and choose that Auth Provider.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Setup_Step_Connect</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: step 3</shortDescription>
+        <value>Connect the account: sign in with the storage account that will own the moved files.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Setup_Step_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: step 4</shortDescription>
+        <value>Add an object whose files should move.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Setup_Step_Page</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: step 5</shortDescription>
+        <value>Add the Cloud Files card to that object's record page (Objects row menu &gt; Add to record page).</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Step_Done</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: step state</shortDescription>
+        <value>Done</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Step_Todo</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Settings: step state</shortDescription>
+        <value>To do</value>
     </labels>
 </CustomLabels>
