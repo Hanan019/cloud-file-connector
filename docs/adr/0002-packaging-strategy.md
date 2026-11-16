@@ -1,6 +1,6 @@
 # ADR-0002: One 2GP managed package, built package-ready from day one
 
-Date: 2026-11-05 · Status: Accepted
+Date: 2026-11-05 · Status: Accepted (this repository builds 1GP instead: ADR-0015)
 
 ## Context
 

@@ -10,6 +10,7 @@
     "test:unit:coverage": "sfdx-lwc-jest --coverage -- --passWithNoTests",
     "test:apex": "sf apex run test --target-org MySDO --test-level RunLocalTests --code-coverage --result-format human --wait 20",
     "deploy": "sf project deploy start --source-dir force-app --target-org MySDO",
+    "deploy:packaging": "sf project deploy start --manifest manifest/package.xml --target-org CFC_Packaging --test-level RunLocalTests --wait 60",
     "smoke": "sf apex run --target-org MySDO --file scripts/apex/smoke-test-drive.apex",
     "smoke:upload": "sf apex run --target-org MySDO --file scripts/apex/upload-test-drive.apex",
     "smoke:transfer": "sf apex run --target-org MySDO --file scripts/apex/transfer-test.apex",

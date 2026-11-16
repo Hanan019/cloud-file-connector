@@ -6,7 +6,7 @@ Read this first, then `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`.
 
 A Salesforce app that moves files attached to Leads and Contacts to cloud storage (Google Drive now,
 SharePoint later), verifies them (size + MD5), deletes them from Salesforce and keeps a `Cloud_File__c`
-record with a link and preview. Goal: cut Salesforce file storage. It will ship as a **2GP managed package**.
+record with a link and preview. Goal: cut Salesforce file storage. This repository builds it as a **1GP managed package** (ADR-0015, `docs/PACKAGING_1GP.md`); the original repository keeps the 2GP plan.
 
 ## Orgs
 
