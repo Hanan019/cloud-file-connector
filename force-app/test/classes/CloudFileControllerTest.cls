@@ -55,4 +55,28 @@ private class CloudFileControllerTest {
             Assert.areEqual('Contract.pdf', rows[0].File_Name__c);
         }
     }
+
+    @IsTest
+    static void retryFileStartsAFailedFileAgainAndReportsProblems() {
+        Lead lead = TestDataFactory.createLead();
+        Cloud_File__c failed = new Cloud_File__c(
+            Parent_Record_Id__c = lead.Id,
+            Lead__c = lead.Id,
+            File_Name__c = 'Quote.pdf',
+            Status__c = 'Failed',
+            Attempts__c = 3
+        );
+        insert failed;
+
+        Test.startTest();
+        CloudFileController.retryFile(failed.Id);
+        Assert.areEqual('Pending', [SELECT Status__c FROM Cloud_File__c WHERE Id = :failed.Id].Status__c);
+        try {
+            CloudFileController.retryFile(failed.Id); // now Pending: not retryable
+            Assert.fail('Expected AuraHandledException');
+        } catch (AuraHandledException e) {
+            Assert.areEqual(System.Label.CFC_Error_Retry, e.getMessage());
+        }
+        Test.stopTest();
+    }
 }

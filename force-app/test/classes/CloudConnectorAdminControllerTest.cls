@@ -239,4 +239,23 @@ private class CloudConnectorAdminControllerTest {
             Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
         }
     }
+
+    @IsTest
+    static void adminTurnsTheHourlyRetryOnAndOff() {
+        setUp();
+        System.runAs(admin('cfcctl9')) {
+            CloudConnectorAdminController.setRetrySchedule(true);
+            Assert.isTrue(CloudConnectorAdminController.getSettings().retryScheduled);
+            CloudConnectorAdminController.setRetrySchedule(false);
+            Assert.isFalse(CloudConnectorAdminController.getSettings().retryScheduled);
+        }
+        System.runAs(TestDataFactory.createUser('cfcctl10', null)) {
+            try {
+                CloudConnectorAdminController.setRetrySchedule(true);
+                Assert.fail('Expected AuraHandledException');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+            }
+        }
+    }
 }

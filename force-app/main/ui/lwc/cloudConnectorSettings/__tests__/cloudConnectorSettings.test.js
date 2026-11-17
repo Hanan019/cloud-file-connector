@@ -4,8 +4,12 @@ import getSettings from "@salesforce/apex/CloudConnectorAdminController.getSetti
 import saveSettings from "@salesforce/apex/CloudConnectorAdminController.saveSettings";
 import getAccounts from "@salesforce/apex/CloudConnectorAdminController.getAccounts";
 import getObjectSettings from "@salesforce/apex/CloudConnectorAdminController.getObjectSettings";
+import setRetrySchedule from "@salesforce/apex/CloudConnectorAdminController.setRetrySchedule";
 
 jest.mock("@salesforce/apex/CloudConnectorAdminController.getSettings", () => ({ default: jest.fn() }), {
+    virtual: true
+});
+jest.mock("@salesforce/apex/CloudConnectorAdminController.setRetrySchedule", () => ({ default: jest.fn() }), {
     virtual: true
 });
 jest.mock("@salesforce/apex/CloudConnectorAdminController.saveSettings", () => ({ default: jest.fn() }), {
@@ -288,5 +292,33 @@ describe("c-cloud-connector-settings", () => {
         document.body.removeChild(element);
         element = await render({ ...SETTINGS, active: true });
         expect(element.shadowRoot.querySelector(".inactive-warning")).toBeNull();
+    });
+
+    it("turns the hourly retry on right away and reverts on error", async () => {
+        const element = await render({ ...SETTINGS, retryScheduled: false });
+        const toasts = jest.fn();
+        element.addEventListener("lightning__showtoast", toasts);
+        const toggle = element.shadowRoot.querySelector("lightning-input.retry-toggle");
+        expect(toggle.checked).toBe(false);
+
+        setRetrySchedule.mockResolvedValueOnce();
+        change(toggle, { checked: true });
+        await flush();
+        expect(setRetrySchedule).toHaveBeenCalledWith({ enabled: true });
+        expect(toasts.mock.calls.at(-1)[0].detail.message).toBe("c.CFC_Auto_Retry_On");
+        expect(saveSettings).not.toHaveBeenCalled();
+
+        setRetrySchedule.mockRejectedValueOnce({ body: { message: "No permission" } });
+        change(toggle, { checked: false });
+        await flush();
+        expect(toggle.checked).toBe(true);
+        expect(toasts.mock.calls.at(-1)[0].detail).toMatchObject({ message: "No permission", variant: "error" });
+    });
+
+    it("disables the hourly retry switch for read-only users", async () => {
+        const element = await render({ ...SETTINGS, canEdit: false, retryScheduled: true });
+        const toggle = element.shadowRoot.querySelector("lightning-input.retry-toggle");
+        expect(toggle.checked).toBe(true);
+        expect(toggle.disabled).toBe(true);
     });
 });

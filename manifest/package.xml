@@ -17,6 +17,8 @@
         <members>CredentialServiceTest</members>
         <members>FakeCredentialGateway</members>
         <members>FakeSettingsDeployer</members>
+        <members>FileRetryService</members>
+        <members>FileRetryServiceTest</members>
         <members>FileTransferQueueable</members>
         <members>FileTransferQueueableTest</members>
         <members>FileTransferService</members>
@@ -125,6 +127,8 @@
         <members>CFC_Active</members>
         <members>CFC_Add_Account</members>
         <members>CFC_Add_Object</members>
+        <members>CFC_Auto_Retry_Off</members>
+        <members>CFC_Auto_Retry_On</members>
         <members>CFC_Cancel</members>
         <members>CFC_Clear_Selection</members>
         <members>CFC_Close</members>
@@ -157,11 +161,13 @@
         <members>CFC_Error_Object_Configured</members>
         <members>CFC_Error_Object_Required</members>
         <members>CFC_Error_Provider</members>
+        <members>CFC_Error_Retry</members>
         <members>CFC_Error_Root_Folder</members>
         <members>CFC_Error_Unsupported_Object</members>
         <members>CFC_Field_Account</members>
         <members>CFC_Field_Active</members>
         <members>CFC_Field_Auth_Provider</members>
+        <members>CFC_Field_Auto_Retry</members>
         <members>CFC_Field_Delay</members>
         <members>CFC_Field_Delete</members>
         <members>CFC_Field_Max_Attempts</members>
@@ -170,12 +176,15 @@
         <members>CFC_Field_Provider</members>
         <members>CFC_Field_Root_Folder</members>
         <members>CFC_Field_Share</members>
+        <members>CFC_Files_Uploaded</members>
         <members>CFC_Help_Active</members>
         <members>CFC_Help_Auth_Provider</members>
+        <members>CFC_Help_Auto_Retry</members>
         <members>CFC_Help_Max_Size</members>
         <members>CFC_Help_Root_Folder</members>
         <members>CFC_Help_Share</members>
         <members>CFC_Inactive</members>
+        <members>CFC_Inactive_Warning</members>
         <members>CFC_Load_Error</members>
         <members>CFC_Loading</members>
         <members>CFC_More_Results</members>
@@ -196,6 +205,8 @@
         <members>CFC_Refresh</members>
         <members>CFC_Remove</members>
         <members>CFC_Required</members>
+        <members>CFC_Retry</members>
+        <members>CFC_Retry_Started</members>
         <members>CFC_Save</members>
         <members>CFC_Save_Slow</members>
         <members>CFC_Saved</members>
@@ -205,14 +216,27 @@
         <members>CFC_Section_Moving</members>
         <members>CFC_Section_Objects</members>
         <members>CFC_Settings_Title</members>
+        <members>CFC_Setup_Intro</members>
+        <members>CFC_Setup_Open_Auth</members>
+        <members>CFC_Setup_Step_Account</members>
+        <members>CFC_Setup_Step_Auth</members>
+        <members>CFC_Setup_Step_Connect</members>
+        <members>CFC_Setup_Step_Object</members>
+        <members>CFC_Setup_Step_Page</members>
+        <members>CFC_Setup_Title</members>
+        <members>CFC_Show_Less</members>
         <members>CFC_Status_Connected</members>
         <members>CFC_Status_Failed</members>
         <members>CFC_Status_Not_Connected</members>
         <members>CFC_Status_Pending</members>
         <members>CFC_Status_Skipped</members>
+        <members>CFC_Step_Done</members>
+        <members>CFC_Step_Todo</members>
+        <members>CFC_Still_Moving</members>
         <members>CFC_Test_Connection</members>
         <members>CFC_Unlimited</members>
         <members>CFC_Upload</members>
+        <members>CFC_View_All</members>
         <name>CustomLabel</name>
     </types>
     <types>

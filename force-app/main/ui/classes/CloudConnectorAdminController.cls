@@ -18,6 +18,16 @@ public with sharing class CloudConnectorAdminController {
         }
     }
 
+    /** Turns the hourly retry of failed files on or off (ADR-0016). */
+    @AuraEnabled
+    public static void setRetrySchedule(Boolean enabled) {
+        try {
+            FileRetryService.setScheduled(enabled);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
     /** Starts saving; the tab confirms by reading the settings back. Returns the deployment job id. */
     @AuraEnabled
     public static String saveSettings(String settingsJson) {

@@ -32,7 +32,8 @@ User clicks Web_Url__c → Drive preview; cloudFileList LWC (slice 5) embeds Pre
 ```
 
 Failures set `Status = Failed`, store the error, and increase `Attempts__c`. The Salesforce file is kept.
-A scheduled retry job (later slice) picks up `Failed` rows below the retry limit.
+An hourly retry job (`FileRetryService`, ADR-0016) picks up `Failed` rows below the retry limit and `Pending` rows the
+immediate job didn't reach; users can also retry one file from the Cloud Files card.
 
 ## 3. Layers
 

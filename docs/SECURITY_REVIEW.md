@@ -13,6 +13,8 @@ Last run 2026-11-16: no severity 1–2 security findings left. The remaining one
     any user attached, and users attaching files don't need access to `Cloud_File__c`.
   - `StorageAccessPermission`: adds credential principals to the app's own org-owned permission set, only
     after the manage-permission check.
+  - `FileRetryService`: the hourly job must see every user's files; the Retry button first checks in user mode
+    that the user can read the file, then resets it (users only read `Cloud_File__c`).
   - `StorageAccountService.matchingAuthProviders`: reads Auth Provider names only (needs View Setup otherwise).
 - **Secrets.** None in the package. The OAuth client secret lives in the org's Auth Provider; tokens are stored
   by Salesforce in the External Credential principal. Callouts use `callout:` Named Credentials.

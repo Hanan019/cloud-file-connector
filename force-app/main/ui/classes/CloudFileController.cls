@@ -1,5 +1,5 @@
 /**
- * Backs the cloudFileList component: lists the Cloud_File__c rows of one record.
+ * Backs the cloudFileList component: lists the Cloud_File__c rows of one record and retries one file.
  * Runs in user mode, so users only see rows and fields they have access to.
  */
 public with sharing class CloudFileController {
@@ -33,6 +33,18 @@ public with sharing class CloudFileController {
         } catch (QueryException e) {
             // Usually missing object/field access: tell the user instead of a generic error.
             throw new AuraHandledException(e.getMessage());
+        }
+    }
+
+    /** Retry on a Failed or Skipped file (ADR-0016). */
+    @AuraEnabled
+    public static void retryFile(Id cloudFileId) {
+        try {
+            FileRetryService.retryNow(cloudFileId);
+        } catch (Exception e) {
+            AuraHandledException auraException = new AuraHandledException(e.getMessage());
+            auraException.setMessage(e.getMessage());
+            throw auraException;
         }
     }
 }

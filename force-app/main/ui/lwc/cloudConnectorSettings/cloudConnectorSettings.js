@@ -3,6 +3,7 @@ import { ShowToastEvent } from "lightning/platformShowToastEvent";
 import { errorMessage, AUTH_PROVIDERS_URL } from "c/cloudConnectorUtils";
 import getSettings from "@salesforce/apex/CloudConnectorAdminController.getSettings";
 import saveSettings from "@salesforce/apex/CloudConnectorAdminController.saveSettings";
+import setRetrySchedule from "@salesforce/apex/CloudConnectorAdminController.setRetrySchedule";
 
 import TITLE from "@salesforce/label/c.CFC_Settings_Title";
 import SECTION_MOVING from "@salesforce/label/c.CFC_Section_Moving";
@@ -34,6 +35,10 @@ import STEP_OBJECT from "@salesforce/label/c.CFC_Setup_Step_Object";
 import STEP_PAGE from "@salesforce/label/c.CFC_Setup_Step_Page";
 import STEP_DONE from "@salesforce/label/c.CFC_Step_Done";
 import STEP_TODO from "@salesforce/label/c.CFC_Step_Todo";
+import FIELD_AUTO_RETRY from "@salesforce/label/c.CFC_Field_Auto_Retry";
+import HELP_AUTO_RETRY from "@salesforce/label/c.CFC_Help_Auto_Retry";
+import AUTO_RETRY_ON from "@salesforce/label/c.CFC_Auto_Retry_On";
+import AUTO_RETRY_OFF from "@salesforce/label/c.CFC_Auto_Retry_Off";
 
 /** After Save, read settings back every SAVE_POLL_MS until they match, at most SAVE_MAX_POLLS times. */
 export const SAVE_POLL_MS = 2000;
@@ -72,6 +77,8 @@ export default class CloudConnectorSettings extends LightningElement {
         fieldMaxAttempts: FIELD_MAX_ATTEMPTS,
         fieldDelete: FIELD_DELETE,
         fieldShare: FIELD_SHARE,
+        fieldAutoRetry: FIELD_AUTO_RETRY,
+        helpAutoRetry: HELP_AUTO_RETRY,
         helpShare: HELP_SHARE,
         save: SAVE,
         cancel: CANCEL,
@@ -92,6 +99,8 @@ export default class CloudConnectorSettings extends LightningElement {
     saved;
     draft;
     canEdit = false;
+    retryScheduled = false;
+    isRetryBusy = false;
     maxAccounts = 3;
     providers = [];
 
@@ -133,6 +142,7 @@ export default class CloudConnectorSettings extends LightningElement {
         this.saved = normalize(data);
         this.draft = { ...this.saved };
         this.canEdit = data.canEdit === true;
+        this.retryScheduled = data.retryScheduled === true;
         this.maxAccounts = data.maxAccounts || this.maxAccounts;
         this.providers = data.providers || [];
     }
@@ -301,6 +311,27 @@ export default class CloudConnectorSettings extends LightningElement {
         if (this.savePollTimer) {
             clearTimeout(this.savePollTimer);
             this.savePollTimer = undefined;
+        }
+    }
+
+    get retryDisabled() {
+        return this.isReadOnly || this.isRetryBusy;
+    }
+
+    /** The hourly retry is a scheduled job, not a setting: it switches on or off right away. */
+    async handleRetryToggle(event) {
+        const toggle = event.target; // event.target is gone after the await
+        const enabled = toggle.checked;
+        this.isRetryBusy = true;
+        try {
+            await setRetrySchedule({ enabled });
+            this.retryScheduled = enabled;
+            this.toast(enabled ? AUTO_RETRY_ON : AUTO_RETRY_OFF, "success");
+        } catch (e) {
+            toggle.checked = !enabled;
+            this.toast(errorMessage(e), "error");
+        } finally {
+            this.isRetryBusy = false;
         }
     }
 

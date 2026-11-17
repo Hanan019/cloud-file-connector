@@ -87,6 +87,12 @@ add the **Cloud Files** card once per object:
 The card lists moved files with link and preview and lets users upload. Lead and Contact also have a Cloud Files
 related list. Users need `Cloud_File_Connector_User` to see the card.
 
+## Retries (ADR-0016)
+
+Settings tab → turn on **Retry failed files every hour**. Failed files are retried up to **Max attempts per file**;
+files that waited too long to move are picked up too. The job runs as you, so you need **Cloud Connector Storage
+Access**. Users can also click **Retry** on a failed or skipped file in the Cloud Files card.
+
 ## 6. Verify
 
 1. Storage accounts → **Test connection** → "Connected as <Google account>".
