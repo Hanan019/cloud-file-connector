@@ -262,7 +262,6 @@
     <types>
         <members>Cloud_Connector_Settings</members>
         <members>Cloud_File__c</members>
-        <members>Cloud_Folder__c</members>
         <name>CustomTab</name>
     </types>
     <types>

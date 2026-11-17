@@ -10,9 +10,9 @@ public class FakeCredentialGateway implements ICredentialGateway {
     /** Named Credentials that "exist": the test credential and the packaged slots. */
     public Set<String> existing = new Set<String>{
         TestDataFactory.TEST_NAMED_CREDENTIAL,
-        'CFC_Storage_1',
-        'CFC_Storage_2',
-        'CFC_Storage_3'
+        StorageAccountService.slotName(1),
+        StorageAccountService.slotName(2),
+        StorageAccountService.slotName(3)
     };
     public Boolean fail = false;
     public Boolean isOAuth = true;

@@ -31,3 +31,6 @@ logs
 .DS_Store
 Thumbs.db
 [Dd]esktop.ini
+
+# metadata-format build for the packaging org (npm run deploy:packaging)
+.mdapi/

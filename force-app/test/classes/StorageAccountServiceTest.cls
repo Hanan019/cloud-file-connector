@@ -54,9 +54,12 @@ private class StorageAccountServiceTest {
             );
         }
 
-        Assert.areEqual('CFC_Storage_1', setup.namedCredential, 'First free packaged slot');
-        Assert.areEqual('CFC_Storage_1_EC', setup.externalCredential);
-        Assert.isTrue(fake.calls.contains('updateExternal:CFC_Storage_1_EC/OAuth'), String.valueOf(fake.calls));
+        Assert.areEqual(StorageAccountService.slotName(1), setup.namedCredential, 'First free packaged slot');
+        Assert.areEqual((StorageAccountService.slotName(1) + '_EC'), setup.externalCredential);
+        Assert.isTrue(
+            fake.calls.contains('updateExternal:' + StorageAccountService.slotName(1) + '_EC/OAuth'),
+            String.valueOf(fake.calls)
+        );
         Assert.areEqual(TestDataFactory.TEST_AUTH_PROVIDER, fake.lastExternalInput.parameters[1].parameterValue);
         Cloud_Storage_Account__c saved = [
             SELECT Name, Provider__c, Root_Folder_Id__c, Named_Credential__c, External_Credential__c, Managed_By_App__c
@@ -65,7 +68,7 @@ private class StorageAccountServiceTest {
         ];
         Assert.areEqual('Sales Drive', saved.Name);
         Assert.areEqual('ROOT2', saved.Root_Folder_Id__c);
-        Assert.areEqual('CFC_Storage_1_EC', saved.External_Credential__c);
+        Assert.areEqual((StorageAccountService.slotName(1) + '_EC'), saved.External_Credential__c);
         Assert.isTrue(saved.Managed_By_App__c);
     }
 
@@ -109,7 +112,7 @@ private class StorageAccountServiceTest {
                     null,
                     'SharePoint',
                     null,
-                    'CFC_Storage_1',
+                    StorageAccountService.slotName(1),
                     TestDataFactory.TEST_AUTH_PROVIDER
                 );
                 Assert.fail('Expected AccountException from registerAccount');
@@ -204,8 +207,8 @@ private class StorageAccountServiceTest {
         Cloud_Storage_Account__c account = new Cloud_Storage_Account__c(
             Name = 'Sales',
             Provider__c = 'Google_Drive',
-            Named_Credential__c = 'CFC_Storage_1',
-            External_Credential__c = 'CFC_Storage_1_EC',
+            Named_Credential__c = StorageAccountService.slotName(1),
+            External_Credential__c = (StorageAccountService.slotName(1) + '_EC'),
             Principal_Name__c = 'IntegrationUser',
             Managed_By_App__c = true
         );
@@ -217,9 +220,12 @@ private class StorageAccountServiceTest {
             StorageAccountService.releaseAccountCredentials(cleanup);
         }
 
-        Assert.areEqual('CFC_Storage_1', cleanup);
+        Assert.areEqual(StorageAccountService.slotName(1), cleanup);
         Assert.areEqual(0, [SELECT COUNT() FROM Cloud_Storage_Account__c]);
-        Assert.isTrue(fake.calls.contains('updateExternal:CFC_Storage_1_EC/Custom'), String.valueOf(fake.calls));
+        Assert.isTrue(
+            fake.calls.contains('updateExternal:' + StorageAccountService.slotName(1) + '_EC/Custom'),
+            String.valueOf(fake.calls)
+        );
         Assert.areEqual('Cloud Connector storage slot 1', fake.lastNamedInput.masterLabel);
     }
 
@@ -229,20 +235,20 @@ private class StorageAccountServiceTest {
         insert new Cloud_Storage_Account__c(
             Name = 'First',
             Provider__c = 'Google_Drive',
-            Named_Credential__c = 'CFC_Storage_1',
-            External_Credential__c = 'CFC_Storage_1_EC',
+            Named_Credential__c = StorageAccountService.slotName(1),
+            External_Credential__c = (StorageAccountService.slotName(1) + '_EC'),
             Principal_Name__c = 'IntegrationUser'
         );
 
         System.runAs(admin('cfcacct9')) {
             Assert.areEqual(
-                'CFC_Storage_2',
+                StorageAccountService.slotName(2),
                 StorageAccountService.prepareAccount('Second', 'Google_Drive', null, TestDataFactory.TEST_AUTH_PROVIDER)
                     .namedCredential
             );
             // Slots missing from the org (e.g. deleted in Setup) can't be claimed.
-            fake.existing.remove('CFC_Storage_2');
-            fake.existing.remove('CFC_Storage_3');
+            fake.existing.remove(StorageAccountService.slotName(2));
+            fake.existing.remove(StorageAccountService.slotName(3));
             try {
                 StorageAccountService.prepareAccount('Third', 'Google_Drive', null, TestDataFactory.TEST_AUTH_PROVIDER);
                 Assert.fail('Expected AccountException: no free slot');
@@ -257,7 +263,7 @@ private class StorageAccountServiceTest {
 
     @IsTest
     static void slotNamesFollowTheSlotPrefix() {
-        Assert.areEqual('CFC_Storage_3', StorageAccountService.slotName(3));
+        Assert.areEqual(PackageNamespace.prefix() + 'CFC_Storage_3', StorageAccountService.slotName(3));
     }
 
     @IsTest
@@ -321,8 +327,8 @@ private class StorageAccountServiceTest {
         insert new Cloud_Storage_Account__c(
             Name = 'First',
             Provider__c = 'Google_Drive',
-            Named_Credential__c = 'CFC_Storage_1',
-            External_Credential__c = 'CFC_Storage_1_EC',
+            Named_Credential__c = StorageAccountService.slotName(1),
+            External_Credential__c = (StorageAccountService.slotName(1) + '_EC'),
             Principal_Name__c = 'IntegrationUser',
             Auth_Provider__c = 'Other_Auth'
         );

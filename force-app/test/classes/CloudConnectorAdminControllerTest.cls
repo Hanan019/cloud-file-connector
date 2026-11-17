@@ -82,9 +82,16 @@ private class CloudConnectorAdminControllerTest {
 
         Assert.areEqual(FakeCredentialGateway.AUTH_URL, connectUrl);
         Assert.areEqual(CloudConnectorAdminController.settingsTabUrl(), fake.lastAuthInput.returnUrl);
-        Assert.areEqual('lightning/n/Cloud_Connector_Settings', fake.lastAuthInput.returnUrl, 'relative path only');
-        Assert.areEqual('CFC_Storage_1', cleanup);
-        Assert.isTrue(fake.calls.contains('updateExternal:CFC_Storage_1_EC/Custom'), String.valueOf(fake.calls));
+        Assert.areEqual(
+            'lightning/n/' + PackageNamespace.prefix() + 'Cloud_Connector_Settings',
+            fake.lastAuthInput.returnUrl,
+            'relative path only'
+        );
+        Assert.areEqual(StorageAccountService.slotName(1), cleanup);
+        Assert.isTrue(
+            fake.calls.contains('updateExternal:' + StorageAccountService.slotName(1) + '_EC/Custom'),
+            String.valueOf(fake.calls)
+        );
     }
 
     @IsTest
@@ -117,7 +124,7 @@ private class CloudConnectorAdminControllerTest {
                                 'X',
                                 'Google_Drive',
                                 null,
-                                'CFC_Storage_1',
+                                StorageAccountService.slotName(1),
                                 TestDataFactory.TEST_AUTH_PROVIDER
                             );
                         }
@@ -131,7 +138,7 @@ private class CloudConnectorAdminControllerTest {
                             CloudConnectorAdminController.removeAccount(missing);
                         }
                         when 'delete' {
-                            CloudConnectorAdminController.releaseAccountCredentials('CFC_Storage_1');
+                            CloudConnectorAdminController.releaseAccountCredentials(StorageAccountService.slotName(1));
                         }
                     }
                 } catch (AuraHandledException e) {

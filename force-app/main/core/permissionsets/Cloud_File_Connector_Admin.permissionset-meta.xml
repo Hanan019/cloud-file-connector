@@ -108,8 +108,4 @@
         <tab>Cloud_File__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>
-    <tabSettings>
-        <tab>Cloud_Folder__c</tab>
-        <visibility>Visible</visibility>
-    </tabSettings>
 </PermissionSet>
