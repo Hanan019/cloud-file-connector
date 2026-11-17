@@ -1,6 +1,7 @@
 import { LightningElement, api } from "lwc";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
-import { formatLabel } from "c/cloudConnectorUtils";
+import { errorMessage, formatLabel } from "c/cloudConnectorUtils";
+import retryFile from "@salesforce/apex/CloudFileController.retryFile";
 import getFiles from "@salesforce/apex/CloudFileController.getFiles";
 
 import CLOUD_FILES from "@salesforce/label/c.CFC_Cloud_Files";
@@ -19,6 +20,8 @@ import VIEW_ALL from "@salesforce/label/c.CFC_View_All";
 import SHOW_LESS from "@salesforce/label/c.CFC_Show_Less";
 import FILES_UPLOADED from "@salesforce/label/c.CFC_Files_Uploaded";
 import STILL_MOVING from "@salesforce/label/c.CFC_Still_Moving";
+import RETRY from "@salesforce/label/c.CFC_Retry";
+import RETRY_STARTED from "@salesforce/label/c.CFC_Retry_Started";
 
 /** While a file is moving, reload every POLL_MS, at most MAX_POLLS times (≈ 3 minutes). */
 export const POLL_MS = 5000;
@@ -87,8 +90,11 @@ export default class CloudFileList extends LightningElement {
         preview: PREVIEW,
         openInStorage: OPEN_IN_STORAGE,
         close: CLOSE,
-        stillMoving: STILL_MOVING
+        stillMoving: STILL_MOVING,
+        retry: RETRY
     };
+
+    isRetrying = false;
 
     files = [];
     error;
@@ -174,6 +180,7 @@ export default class CloudFileList extends LightningElement {
             previewUrl: row.Preview_Url__c,
             isMoved: status === "Moved" && !!row.Web_Url__c,
             isPending: status === "Pending" || status === "In_Progress",
+            canRetry: status === "Failed" || status === "Skipped",
             statusText: badge?.label,
             statusIcon: badge?.icon,
             reason: badge?.reasonClass ? row.Error_Message__c : undefined,
@@ -219,6 +226,29 @@ export default class CloudFileList extends LightningElement {
         }
         this.pollCount = 0;
         this.load();
+    }
+
+    /** Sends a Failed or Skipped file through the transfer again, then follows it until it moves. */
+    async handleRetry(event) {
+        const file = this.files.find((row) => row.id === event.currentTarget.dataset.id);
+        if (!file || this.isRetrying) {
+            return;
+        }
+        this.isRetrying = true;
+        try {
+            await retryFile({ cloudFileId: file.id });
+            this.toast(formatLabel(RETRY_STARTED, [file.name]), "success");
+            this.pollCount = 0;
+            await this.load(true);
+        } catch (e) {
+            this.toast(errorMessage(e), "error");
+        } finally {
+            this.isRetrying = false;
+        }
+    }
+
+    toast(message, variant) {
+        this.dispatchEvent(new ShowToastEvent({ title: CLOUD_FILES, message, variant }));
     }
 
     handleToggleAll() {

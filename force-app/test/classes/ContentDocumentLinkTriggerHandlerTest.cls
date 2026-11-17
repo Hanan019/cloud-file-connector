@@ -131,9 +131,16 @@ private class ContentDocumentLinkTriggerHandlerTest {
 
     @IsTest
     static void ignoresNotes() {
+        // Dynamic: ContentNote exists only where Enhanced Notes is on, and the package must compile everywhere.
+        Schema.SObjectType noteType = Schema.getGlobalDescribe().get('ContentNote');
+        if (noteType == null) {
+            return;
+        }
         activeSettings();
         Lead lead = TestDataFactory.createLead();
-        ContentNote note = new ContentNote(Title = 'Call notes', Content = Blob.valueOf('Called Ada.'));
+        SObject note = noteType.newSObject();
+        note.put('Title', 'Call notes');
+        note.put('Content', Blob.valueOf('Called Ada.'));
         insert note;
 
         insert new ContentDocumentLink(ContentDocumentId = note.Id, LinkedEntityId = lead.Id, ShareType = 'V');

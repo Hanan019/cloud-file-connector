@@ -1,8 +1,10 @@
 import { createElement } from "@lwc/engine-dom";
 import CloudFileList, { formatSize, POLL_MS, MAX_POLLS, PAGE_SIZE } from "c/cloudFileList";
 import getFiles from "@salesforce/apex/CloudFileController.getFiles";
+import retryFile from "@salesforce/apex/CloudFileController.retryFile";
 
 jest.mock("@salesforce/apex/CloudFileController.getFiles", () => ({ default: jest.fn() }), { virtual: true });
+jest.mock("@salesforce/apex/CloudFileController.retryFile", () => ({ default: jest.fn() }), { virtual: true });
 
 const RECORD_ID = "00Q000000000001AAA";
 
@@ -48,6 +50,47 @@ describe("c-cloud-file-list", () => {
         }
         jest.clearAllMocks();
         jest.useRealTimers();
+    });
+
+    it("retries a skipped file and shows it moving again", async () => {
+        getFiles
+            .mockResolvedValueOnce([MOVED, SKIPPED])
+            .mockResolvedValue([MOVED, { ...SKIPPED, Status__c: "Pending" }]);
+        retryFile.mockResolvedValue();
+        const element = render();
+        const toasts = jest.fn();
+        element.addEventListener("lightning__showtoast", toasts);
+        await flush();
+
+        const buttons = element.shadowRoot.querySelectorAll("lightning-button.retry-button");
+        expect(buttons).toHaveLength(1);
+        expect(buttons[0].dataset.id).toBe(SKIPPED.Id);
+        buttons[0].click();
+        await flush();
+        await flush();
+
+        expect(retryFile).toHaveBeenCalledWith({ cloudFileId: SKIPPED.Id });
+        expect(toasts.mock.calls[0][0].detail).toMatchObject({ message: "c.CFC_Retry_Started", variant: "success" });
+        expect(element.shadowRoot.querySelector("lightning-button.retry-button")).toBeNull();
+    });
+
+    it("shows why a retry failed", async () => {
+        getFiles.mockResolvedValue([SKIPPED]);
+        retryFile.mockRejectedValue({ body: { message: "This file can't be retried." } });
+        const element = render();
+        const toasts = jest.fn();
+        element.addEventListener("lightning__showtoast", toasts);
+        await flush();
+
+        element.shadowRoot.querySelector("lightning-button.retry-button").click();
+        await flush();
+        await flush();
+
+        expect(toasts.mock.calls[0][0].detail).toMatchObject({
+            message: "This file can't be retried.",
+            variant: "error"
+        });
+        expect(element.shadowRoot.querySelector("lightning-button.retry-button").disabled).toBe(false);
     });
 
     it("lists files with link, size and status", async () => {

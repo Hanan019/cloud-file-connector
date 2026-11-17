@@ -1,8 +1,10 @@
 @IsTest
 private class PackageNamespaceTest {
     @IsTest
-    static void prefixIsEmptyWithoutNamespace() {
-        Assert.areEqual('', PackageNamespace.prefix(), 'Unpackaged dev org');
+    static void prefixMatchesTheOrgNamespace() {
+        // "" in an unpackaged dev org, "ns__" in the packaging org and when installed.
+        String namespace = PackageNamespace.class.getName().substringBefore('PackageNamespace').removeEnd('.');
+        Assert.areEqual(String.isBlank(namespace) ? '' : namespace + '__', PackageNamespace.prefix());
     }
 
     @IsTest

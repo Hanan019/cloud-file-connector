@@ -52,7 +52,8 @@ public with sharing class StorageAccessPermission {
         List<PermissionSet> existing = [
             SELECT Id
             FROM PermissionSet
-            WHERE Name = :permissionSetName AND NamespacePrefix = NULL
+            // Org-owned in subscriber orgs; in the packaging org everything created gets the namespace.
+            WHERE Name = :permissionSetName AND (NamespacePrefix = NULL OR NamespacePrefix = :ownNamespace())
             WITH SYSTEM_MODE
             LIMIT 1
         ];
@@ -66,6 +67,10 @@ public with sharing class StorageAccessPermission {
         );
         Database.insert(permissionSet, AccessLevel.SYSTEM_MODE);
         return permissionSet.Id;
+    }
+
+    private static String ownNamespace() {
+        return PackageNamespace.prefix().removeEnd('__');
     }
 
     private static void logFailures(List<Database.SaveResult> results) {

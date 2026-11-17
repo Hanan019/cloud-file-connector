@@ -110,6 +110,17 @@
                                 message-toggle-inactive=""
                                 onchange={handleToggle}
                             ></lightning-input>
+                            <lightning-input
+                                class="retry-toggle slds-m-top_medium"
+                                type="toggle"
+                                label={labels.fieldAutoRetry}
+                                field-level-help={labels.helpAutoRetry}
+                                checked={retryScheduled}
+                                disabled={retryDisabled}
+                                message-toggle-active=""
+                                message-toggle-inactive=""
+                                onchange={handleRetryToggle}
+                            ></lightning-input>
                         </lightning-layout-item>
                         <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
                             <lightning-input

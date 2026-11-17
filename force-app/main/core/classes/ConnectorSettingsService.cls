@@ -30,6 +30,8 @@ public with sharing class ConnectorSettingsService {
         public Boolean shareWithLink;
         // Read-only context for the UI
         @AuraEnabled
+        public Boolean retryScheduled;
+        @AuraEnabled
         public Boolean canEdit;
         @AuraEnabled
         public Integer maxAccounts;
@@ -70,6 +72,7 @@ public with sharing class ConnectorSettingsService {
         data.deleteAfterVerify = setting.Delete_After_Verify__c == true;
         data.shareWithLink = setting.Share_With_Link__c == true;
         data.canEdit = canManage();
+        data.retryScheduled = FileRetryService.isScheduled();
         data.maxAccounts = StorageAccountService.MAX_ACCOUNTS;
         data.providers = providerOptions();
         return data;

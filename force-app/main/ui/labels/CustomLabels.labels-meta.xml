@@ -911,4 +911,61 @@
         <shortDescription>Settings: step state</shortDescription>
         <value>To do</value>
     </labels>
+    <labels>
+        <fullName>CFC_Retry</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Retry button</shortDescription>
+        <value>Retry</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Retry_Started</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Retry started</shortDescription>
+        <value>Moving {0} again.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Retry</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Retry not possible</shortDescription>
+        <value>This file can't be retried. Refresh the list and try again.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Field_Auto_Retry</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Hourly retry toggle</shortDescription>
+        <value>Retry failed files every hour</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Help_Auto_Retry</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Hourly retry help</shortDescription>
+        <value
+        >Retries failed files up to Max attempts per file, and files that waited too long to move. Runs as you, so you need the Cloud Connector Storage Access permission set. Applies right away.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Auto_Retry_On</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Hourly retry on</shortDescription>
+        <value>Failed files are now retried every hour.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Auto_Retry_Off</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Hourly retry off</shortDescription>
+        <value>Hourly retry is off.</value>
+    </labels>
 </CustomLabels>

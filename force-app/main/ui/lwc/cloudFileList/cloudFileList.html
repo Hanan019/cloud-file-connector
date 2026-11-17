@@ -71,6 +71,17 @@
                                     <template lwc:if={file.reason}>
                                         <p class={file.reasonClass} title={file.reason}>{file.reason}</p>
                                     </template>
+                                    <template lwc:if={file.canRetry}>
+                                        <lightning-button
+                                            class="retry-button"
+                                            variant="base"
+                                            label={labels.retry}
+                                            icon-name="utility:refresh"
+                                            data-id={file.id}
+                                            disabled={isRetrying}
+                                            onclick={handleRetry}
+                                        ></lightning-button>
+                                    </template>
                                 </div>
                             </div>
                         </li>
