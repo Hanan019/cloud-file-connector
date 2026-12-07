@@ -1,7 +1,7 @@
 # Packaging as a first-generation (1GP) managed package
 
-This repository is a copy of `cloud-file-connector` for building the app as a **1GP managed package**
-(ADR-0015). The original repository keeps the 2GP plan (ADR-0002, `docs/PACKAGING.md`).
+The app ships as a **1GP managed package** (ADR-0015). `docs/PACKAGING.md` describes the earlier 2GP plan
+(ADR-0002), kept for a possible later move to 2GP.
 
 In 1GP, one Developer Edition org, the **packaging org**, owns the namespace and the package. Versions are
 uploaded from that org. Git stays the source: every change is deployed from here to the packaging org.

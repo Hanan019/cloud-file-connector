@@ -19,8 +19,9 @@ jobs:
       - run: npm run lint
       - run: npm run test:unit
 
-  # Validates the package against a dev org and runs Apex tests.
-  # Needs repo secret SF_AUTH_URL (output of: sf org display --verbose --target-org <alias> → "Sfdx Auth Url").
+  # Validates the deploy in the packaging org (nothing is saved, the package is not changed) and runs the
+  # Apex tests with the StrgCon namespace. Repo secret SF_AUTH_URL = "Sfdx Auth Url" of CFC_Packaging
+  # (sf org display --verbose --target-org CFC_Packaging). Owner-managed.
   apex-validate:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -35,8 +36,7 @@ jobs:
       - name: Authenticate
         if: steps.secret.outputs.present == 'true'
         run: echo "${{ secrets.SF_AUTH_URL }}" > auth.txt && sf org login sfdx-url --sfdx-url-file auth.txt --alias ci && rm auth.txt
-      # Validate only (nothing is saved in the org). Runs this project's test classes only:
-      # the dev org also holds other projects whose tests fail, so RunLocalTests can't be used.
+      # Validate only (nothing is saved in the org). Runs this project's test classes by name.
       - name: Validate deploy + run tests
         if: steps.secret.outputs.present == 'true'
         run: |
