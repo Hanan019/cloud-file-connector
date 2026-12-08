@@ -6,20 +6,23 @@ Read this first, then `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`.
 
 A Salesforce app that moves files attached to Leads and Contacts to cloud storage (Google Drive now,
 SharePoint later), verifies them (size + MD5), deletes them from Salesforce and keeps a `Cloud_File__c`
-record with a link and preview. Goal: cut Salesforce file storage. This repository builds it as a **1GP managed package** (ADR-0015, `docs/PACKAGING_1GP.md`); the original repository keeps the 2GP plan.
+record with a link and preview. Goal: cut Salesforce file storage. It ships as a **1GP managed package** (ADR-0015, `docs/PACKAGING_1GP.md`). Several developers work on this repository: see `CONTRIBUTING.md`.
 
 ## Orgs
 
-| Alias                                           | Use                                                                          |
-| ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| `MySDO` (owner's dev org) | Dev/test org. Deploy and anonymous Apex allowed (owner approved 2026-11-05). |
-| Client sandboxes                | **Never deploy or change.** Unrelated client sandboxes.                      |
+| Org                                               | Use                                                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Your **default org** (`sf config get target-org`) | Each developer's own Developer Edition org. Deploy and anonymous Apex allowed.    |
+| `CFC_Packaging` (owner only)                      | Packaging org (namespace `StrgCon`). Deploy only with `npm run deploy:packaging`. |
+| Any other org                                     | **Never deploy or change** (client orgs, production, someone else's dev org).     |
+
+Before deploying, check the target with `sf config get target-org`. If it isn't the developer's own dev org, stop and ask.
 
 ## Git
 
-- Default branch `main`. Work on `feature/<slice>` branches, merge via PR.
+- Default branch `main` (protected). Work on `feature/<name>`, `fix/<name>` or `docs/<name>` branches from the latest `main`; merge via pull request with green CI and one review (`CONTRIBUTING.md`).
 - Conventional commits: `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`.
-- Ask the owner once per day before pushing. Never force-push `main`.
+- Ask the developer before pushing. Never push to or force-push `main`; never merge a pull request yourself.
 
 ## Package-ready rules (non-negotiable)
 
@@ -62,8 +65,8 @@ docs/                      → architecture, roadmap, ADRs, setup guides
 ## Common commands
 
 ```
-npm run deploy      # deploy force-app to MySDO
-npm run test:apex   # run Apex tests in MySDO
+npm run deploy      # deploy force-app to your default org
+npm run test:apex   # run Apex tests in your default org
 npm run smoke       # Google Drive smoke test (expect SMOKE Google_Drive 200)
 npm run test:unit   # LWC Jest tests
 ```
