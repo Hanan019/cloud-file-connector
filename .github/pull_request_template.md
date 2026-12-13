@@ -4,7 +4,7 @@
 
 ## How tested
 
-- [ ] Deployed to MySDO
+- [ ] Deployed to my own dev org and tried the change there
 - [ ] Apex tests pass, coverage ≥ 90% for changed classes
 - [ ] LWC Jest tests pass (if UI changed)
 
