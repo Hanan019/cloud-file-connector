@@ -25,6 +25,9 @@ jobs:
   apex-validate:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
+    # SF_AUTH_URL is an environment secret: the owner approves each run before the job can read it, so a
+    # changed workflow in a pull request can't read the packaging org login unseen.
+    environment: packaging-org
     steps:
       - uses: actions/checkout@v4
       - name: Check secret

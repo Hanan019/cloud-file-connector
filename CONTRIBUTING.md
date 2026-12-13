@@ -46,3 +46,8 @@ Keep pull requests small (one feature or fix). Larger work: split it, or open a 
 
 The owner deploys `main` to the packaging org and uploads package versions:
 [docs/PACKAGING_1GP.md](docs/PACKAGING_1GP.md). Contributors don't need access to the packaging org.
+
+**apex-validate waits for the owner.** Its login to the packaging org is a secret of the `packaging-org`
+environment, so each run waits until the owner approves it (Actions → the run → Review deployments). Before
+approving, the owner checks that the pull request doesn't change `.github/workflows/`; a change there is
+reviewed and merged on its own first.
