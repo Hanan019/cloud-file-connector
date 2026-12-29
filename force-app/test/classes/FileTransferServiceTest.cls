@@ -355,6 +355,31 @@ private class FileTransferServiceTest {
         Assert.isTrue(documentExists(version.ContentDocumentId));
     }
 
+    /** Only the latest version would be uploaded; deleting the file would lose the older ones. */
+    @IsTest
+    static void skipsFilesWithOlderVersions() {
+        useSettings();
+        Lead lead = TestDataFactory.createLead();
+        ContentVersion version = TestDataFactory.createFile(lead.Id, 'Quote', 'pdf', BODY);
+        insert new ContentVersion(
+            ContentDocumentId = version.ContentDocumentId,
+            Title = 'Quote',
+            PathOnClient = 'Quote.pdf',
+            VersionData = Blob.valueOf('second version')
+        );
+        Cloud_File__c pending = pendingFor(version, lead.Id);
+        GoogleDriveCalloutMock m = new GoogleDriveCalloutMock();
+        Test.setMock(HttpCalloutMock.class, m);
+
+        new FileTransferService().transfer(pending.Id);
+
+        Cloud_File__c result = reload(pending.Id);
+        Assert.areEqual(FileTransferService.STATUS_SKIPPED, result.Status__c);
+        Assert.isTrue(result.Error_Message__c.contains('older versions'), result.Error_Message__c);
+        Assert.areEqual(0, m.requests.size(), 'Nothing may be uploaded');
+        Assert.isTrue(documentExists(version.ContentDocumentId));
+    }
+
     @IsTest
     static void skipsObjectsNotEnabled() {
         useSettings();

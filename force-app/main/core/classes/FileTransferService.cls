@@ -16,7 +16,6 @@ public without sharing class FileTransferService {
 
     private static final Integer MAX_ERROR_LENGTH = 32000;
     private static final Integer MAX_FOLDER_NAME = 200;
-    private static final Long BYTES_PER_MB = 1024 * 1024;
 
     private Cloud_Connector_Setting__mdt setting;
     private IStorageProvider provider;
@@ -148,17 +147,13 @@ public without sharing class FileTransferService {
         cloudFile.Size_Bytes__c = version.ContentSize;
         cloudFile.MD5_Checksum__c = version.Checksum;
 
-        Decimal maxMb = setting.Max_File_Size_MB__c == null ? 10 : setting.Max_File_Size_MB__c;
-        if (version.ContentSize > maxMb * BYTES_PER_MB) {
-            setOutcome(cloudFile, STATUS_SKIPPED, 'File is larger than ' + maxMb + ' MB (ADR-0003).');
-            return;
-        }
-        if (isLinkedElsewhere(version.ContentDocumentId, parentId)) {
-            setOutcome(
-                cloudFile,
-                STATUS_SKIPPED,
-                'File is also linked to other records or libraries, so it stays in Salesforce.'
-            );
+        String reasonToStay = FileMoveRules.reasonsToStay(
+                new Map<Id, Id>{ version.ContentDocumentId => parentId },
+                setting.Max_File_Size_MB__c
+            )
+            .get(version.ContentDocumentId);
+        if (reasonToStay != null) {
+            setOutcome(cloudFile, STATUS_SKIPPED, reasonToStay);
             return;
         }
 
@@ -216,25 +211,6 @@ public without sharing class FileTransferService {
     private StorageFile upload(Id versionId, String folderId, String fileName, String mimeType) {
         Blob body = [SELECT VersionData FROM ContentVersion WHERE Id = :versionId WITH SYSTEM_MODE].VersionData;
         return provider.upload(folderId, fileName, mimeType, body);
-    }
-
-    /**
-     * True when the file is shared with anything besides the parent record and users
-     * (every file has a link to its owner). Deleting it would remove it there too.
-     */
-    private static Boolean isLinkedElsewhere(Id documentId, Id parentId) {
-        for (ContentDocumentLink link : [
-            SELECT LinkedEntityId
-            FROM ContentDocumentLink
-            WHERE ContentDocumentId = :documentId
-            WITH SYSTEM_MODE
-        ]) {
-            Boolean isUser = link.LinkedEntityId.getSObjectType() == User.SObjectType;
-            if (!isUser && link.LinkedEntityId != parentId) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
