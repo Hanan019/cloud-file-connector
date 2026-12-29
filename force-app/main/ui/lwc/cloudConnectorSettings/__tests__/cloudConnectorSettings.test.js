@@ -127,12 +127,14 @@ describe("c-cloud-connector-settings", () => {
         expect(accounts.maxAccounts).toBe(3);
         expect(accounts.providers).toEqual(SETTINGS.providers);
         expect(element.shadowRoot.querySelector("c-cloud-object-settings").canEdit).toBe(true);
+        expect(element.shadowRoot.querySelector("c-cloud-backfill")).not.toBeNull();
     });
 
     it("is read-only without the manage permission", async () => {
         const element = await render({ ...SETTINGS, canEdit: false });
 
         expect(element.shadowRoot.querySelector(".read-only")).not.toBeNull();
+        expect(element.shadowRoot.querySelector("c-cloud-backfill")).toBeNull();
         expect(input(element, "active").disabled).toBe(true);
         expect(element.shadowRoot.querySelector(".save-button").disabled).toBe(true);
     });

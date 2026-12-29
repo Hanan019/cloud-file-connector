@@ -1,6 +1,6 @@
 /**
  * Backs the Cloud Connector app's Settings tab: global settings, storage accounts and object routing.
- * Logic lives in ConnectorSettingsService, StorageAccountService and ObjectSettingService; this class only
+ * Logic lives in ConnectorSettingsService, StorageAccountService, ObjectSettingService and BackfillService; this class only
  * adapts input and errors for the UI.
  */
 public with sharing class CloudConnectorAdminController {
@@ -178,6 +178,36 @@ public with sharing class CloudConnectorAdminController {
     public static void removeObjectSetting(Id settingId) {
         try {
             ObjectSettingService.removeSetting(settingId);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    // ---------- existing files (backfill, ADR-0017) ----------
+
+    @AuraEnabled
+    public static BackfillService.Overview getBackfill() {
+        try {
+            return BackfillService.overview();
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    /** Estimate (moveFiles false) or move. maxFiles null means all. */
+    @AuraEnabled
+    public static Id startBackfill(String objectApiName, Boolean moveFiles, Integer maxFiles) {
+        try {
+            return BackfillService.start(objectApiName, moveFiles, maxFiles);
+        } catch (Exception e) {
+            throw toAuraException(e);
+        }
+    }
+
+    @AuraEnabled
+    public static void stopBackfill(Id runId) {
+        try {
+            BackfillService.requestStop(runId);
         } catch (Exception e) {
             throw toAuraException(e);
         }

@@ -42,6 +42,9 @@ container can drive the steps without extra server calls. All new text is in Cus
 6. A Failed/Skipped row shows its reason; more than 10 files shows View all.
 7. Preview: Tab/Enter on a file opens it, focus is on Close; Escape/X/Close return focus to the link.
 8. `lightning-badge` with icon and `slds-line-clamp_small` look right at narrow width (utility bar / mobile).
+9. Existing files card: estimate an object → counts and reasons; Move asks for confirmation and states what happens to
+   the files; progress moves; reload the page during a run → progress is still there; Stop → "Stopping", then
+   "stopped after …" within a few minutes.
 
 ## Ideas not done
 

@@ -265,4 +265,56 @@ private class CloudConnectorAdminControllerTest {
             }
         }
     }
+
+    @IsTest
+    static void backfillLifecycle() {
+        setUp();
+        System.runAs(admin('cfcctlb')) {
+            TestDataFactory.configureGoogleDrive('ROOT1');
+            Assert.isNull(CloudConnectorAdminController.getBackfill().run, 'No run yet');
+
+            Test.startTest();
+            Id runId = CloudConnectorAdminController.startBackfill('Lead', false, null);
+            BackfillService.Overview overview = CloudConnectorAdminController.getBackfill();
+            Assert.areEqual(runId, overview.run.id);
+            Assert.areEqual('Lead', overview.run.objectApiName);
+            Assert.areEqual(Lead.SObjectType.getDescribe().getLabel(), overview.run.objectLabel);
+            Assert.areEqual('Estimate', overview.run.mode);
+            Assert.isTrue(overview.run.active);
+            Assert.areEqual(0, overview.run.filesEligible);
+            Assert.isFalse(overview.movingOn);
+            Assert.isTrue(overview.deletesFiles);
+            Assert.isFalse(overview.sharesLinks);
+
+            CloudConnectorAdminController.stopBackfill(runId);
+            Assert.areEqual('Stopping', CloudConnectorAdminController.getBackfill().run.status);
+            Test.stopTest();
+        }
+    }
+
+    @IsTest
+    static void backfillErrorsReachTheUser() {
+        setUp();
+        System.runAs(TestDataFactory.createUser('cfcctlc', null)) {
+            Integer errors = 0;
+            try {
+                CloudConnectorAdminController.getBackfill();
+            } catch (AuraHandledException e) {
+                errors++;
+            }
+            try {
+                CloudConnectorAdminController.startBackfill('Lead', false, null);
+            } catch (AuraHandledException e) {
+                Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+                errors++;
+            }
+            try {
+                CloudConnectorAdminController.stopBackfill(null);
+            } catch (AuraHandledException e) {
+                Assert.areEqual(System.Label.CFC_Error_No_Permission, e.getMessage());
+                errors++;
+            }
+            Assert.areEqual(3, errors, 'No access to runs, start or stop');
+        }
+    }
 }

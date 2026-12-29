@@ -1016,4 +1016,255 @@
         <shortDescription>Backfill not active</shortDescription>
         <value>This run is no longer active.</value>
     </labels>
+    <labels>
+        <fullName>CFC_Backfill_Title</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Existing files card title</shortDescription>
+        <value>Existing files</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Help</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Existing files card help</shortDescription>
+        <value
+        >New files move on their own. Use this for files that were already in Salesforce. Start with an estimate: it only counts and changes nothing.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Need_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>No active object for backfill</shortDescription>
+        <value>Add an active object under Objects first.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Object to scan</shortDescription>
+        <value>Object</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Estimate</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Estimate button</shortDescription>
+        <value>Estimate</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Move</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Move button</shortDescription>
+        <value>Move files</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Stop</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Stop button</shortDescription>
+        <value>Stop</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Max</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Maximum files field</shortDescription>
+        <value>Maximum number of files (optional)</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Max_Help</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Maximum files help</shortDescription>
+        <value>Try a small number first, for example 50. Leave empty to move all files.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Scanning</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Scanning progress: object, records</shortDescription>
+        <value>Checking {0} files: {1} records so far.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Moving</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Moving progress: object, done, total</shortDescription>
+        <value>Moving {0} files: {1} of {2} done.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Stopping</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Stopping</shortDescription>
+        <value
+        >Stopping. Files in progress finish first, so this can take a few minutes. The rest stay in Salesforce.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Estimated</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Estimate result: object, files, size</shortDescription>
+        <value>{0}: {1} files ({2}) can move.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Nothing</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Estimate found nothing: object</shortDescription>
+        <value>{0}: no files can move.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Completed</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Move result: object, files, size</shortDescription>
+        <value>{0}: {1} files ({2}) moved.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Stopped</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Stopped result: object, files, size</shortDescription>
+        <value>{0}: stopped after {1} files ({2}) moved. The rest stay in Salesforce.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Failed</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Failed run: object</shortDescription>
+        <value>{0}: the move could not start.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Left</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Files left heading</shortDescription>
+        <value>Files that stay in Salesforce:</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Left_Linked</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Left: linked elsewhere</shortDescription>
+        <value>{0} also used by other records or libraries</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Left_Versions</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Left: older versions</shortDescription>
+        <value>{0} with older versions</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Left_Public</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Left: public link</shortDescription>
+        <value>{0} with a public link</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Left_Large</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Left: too large</shortDescription>
+        <value>{0} over the maximum file size</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Left_Failed</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Left: failed</shortDescription>
+        <value>{0} failed. Retry them from their Cloud Files card or turn on the hourly retry.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Left_Changed</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Left: changed since scan</shortDescription>
+        <value>{0} changed after they were checked</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Jobs</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Async use: number</shortDescription>
+        <value>Moving them uses about {0} of the org's daily background jobs, which other apps share.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Deletes</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Consequence: delete</shortDescription>
+        <value>Each file is deleted from Salesforce after its copy is verified.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Keeps</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Consequence: no delete</shortDescription>
+        <value
+        >Files are only copied. They stay in Salesforce, so no storage is freed, because Delete is turned off in the settings.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Shares</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Consequence: public link</shortDescription>
+        <value>Anyone who has the link to a moved file can view it.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Storage_Note</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Storage figure lags</shortDescription>
+        <value>Salesforce can take a while to show the freed storage.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Confirm</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Confirm move: number, object</shortDescription>
+        <value>Move up to {0} existing {1} files to cloud storage?</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Backfill_Started</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Move started toast</shortDescription>
+        <value>The move has started. You can leave this page.</value>
+    </labels>
 </CustomLabels>

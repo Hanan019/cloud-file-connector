@@ -1,0 +1,102 @@
+<template>
+    <lightning-card title={labels.title} icon-name="standard:record_update">
+        <div class="slds-p-horizontal_medium slds-is-relative">
+            <p class="slds-text-color_weak slds-m-bottom_small">{labels.help}</p>
+
+            <template lwc:if={isLoading}>
+                <lightning-spinner size="small" alternative-text={labels.loading}></lightning-spinner>
+            </template>
+            <template lwc:if={error}>
+                <p class="load-error slds-text-color_error" role="alert">{error}</p>
+            </template>
+            <template lwc:if={showNeedObject}>
+                <p class="need-object slds-text-color_weak">{labels.needObject}</p>
+            </template>
+
+            <template lwc:if={hasObjects}>
+                <div class="slds-grid slds-wrap slds-grid_vertical-align-end">
+                    <lightning-combobox
+                        class="object-picker slds-m-right_small"
+                        name="object"
+                        label={labels.object}
+                        options={objects}
+                        value={selectedObject}
+                        disabled={objectDisabled}
+                        onchange={handleObjectChange}
+                    ></lightning-combobox>
+                    <lightning-button
+                        class="estimate-button"
+                        label={labels.estimate}
+                        disabled={estimateDisabled}
+                        onclick={handleEstimate}
+                    ></lightning-button>
+                </div>
+            </template>
+
+            <template lwc:if={run}>
+                <div class="run slds-box slds-box_x-small slds-m-top_medium">
+                    <p class="summary slds-text-heading_small" role="status">{summary}</p>
+                    <template lwc:if={showProgressBar}>
+                        <lightning-progress-bar
+                            class="slds-m-vertical_small"
+                            value={progress}
+                            size="large"
+                        ></lightning-progress-bar>
+                    </template>
+                    <template lwc:if={run.message}>
+                        <p class="run-message slds-m-top_x-small">{run.message}</p>
+                    </template>
+                    <template lwc:if={canStop}>
+                        <lightning-button
+                            class="stop-button slds-m-top_small"
+                            label={labels.stop}
+                            disabled={isBusy}
+                            onclick={handleStop}
+                        ></lightning-button>
+                    </template>
+
+                    <template lwc:if={hasLeftFiles}>
+                        <p class="slds-m-top_small">{labels.left}</p>
+                        <ul class="slds-list_dotted">
+                            <template for:each={leftFiles} for:item="line">
+                                <li key={line.key} class="left-line">{line.text}</li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:if={showStorageNote}>
+                        <p class="storage-note slds-text-color_weak slds-m-top_small">{labels.storageNote}</p>
+                    </template>
+
+                    <template lwc:if={showMove}>
+                        <div class="move slds-m-top_medium">
+                            <template for:each={consequences} for:item="line">
+                                <p key={line.key} class="consequence">{line.text}</p>
+                            </template>
+                            <p class="jobs slds-text-color_weak">{jobsText}</p>
+                            <div class="slds-grid slds-wrap slds-grid_vertical-align-end slds-m-top_small">
+                                <lightning-input
+                                    class="max-files slds-m-right_small"
+                                    type="number"
+                                    label={labels.max}
+                                    field-level-help={labels.maxHelp}
+                                    value={maxFiles}
+                                    min="1"
+                                    step="1"
+                                    disabled={isBusy}
+                                    onchange={handleMaxChange}
+                                ></lightning-input>
+                                <lightning-button
+                                    class="move-button"
+                                    variant="brand"
+                                    label={labels.move}
+                                    disabled={isBusy}
+                                    onclick={handleMove}
+                                ></lightning-button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+</template>
