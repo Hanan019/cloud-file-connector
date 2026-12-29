@@ -11,6 +11,7 @@ Last run 2026-11-16: no severity 1–2 security findings left. The remaining one
 - **System mode, on purpose and stated in code** (`WITH SYSTEM_MODE` / `AccessLevel.SYSTEM_MODE`):
   - `FileTransferService`, `ContentDocumentLinkTriggerHandler`: the transfer job must read and delete files
     any user attached, and users attaching files don't need access to `Cloud_File__c`.
+  - `FileMoveRules`: versions, links and public links the running user can't see must still stop a delete.
   - `StorageAccessPermission`: adds credential principals to the app's own org-owned permission set, only
     after the manage-permission check.
   - `FileRetryService`: the hourly job must see every user's files; the Retry button first checks in user mode
@@ -19,8 +20,9 @@ Last run 2026-11-16: no severity 1–2 security findings left. The remaining one
 - **Secrets.** None in the package. The OAuth client secret lives in the org's Auth Provider; tokens are stored
   by Salesforce in the External Credential principal. Callouts use `callout:` Named Credentials.
 - **Never delete unverified files.** A Salesforce file is deleted only after size and MD5 match the upload.
-- **Dynamic SOQL.** One query (record name for the folder): object and field names come from describe and
-  are escaped; the record Id is a bind variable.
+- **Dynamic SOQL.** Two queries, all values bound. Record name for the folder: object and field names come from
+  describe and are escaped. Public links (`FileMoveRules`): constant text, dynamic only because the feature can be
+  off in an org.
 - **Sharing outside Salesforce.** "Share with view-only link" is a setting (default on) and documented.
 
 ## Remaining scanner findings (false positives)
