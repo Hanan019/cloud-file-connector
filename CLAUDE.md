@@ -65,7 +65,7 @@ docs/                      → architecture, roadmap, ADRs, setup guides
 ## Common commands
 
 ```
-npm run deploy      # deploy force-app to your default org
+npm run deploy      # deploy force-app to your default org; keeps its settings and connected accounts
 npm run test:apex   # run Apex tests in your default org
 npm run smoke       # Google Drive smoke test (expect SMOKE Google_Drive 200)
 npm run test:unit   # LWC Jest tests
