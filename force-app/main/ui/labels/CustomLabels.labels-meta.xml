@@ -118,7 +118,7 @@
         <language>en_US</language>
         <protected>false</protected>
         <shortDescription>Invalid max size</shortDescription>
-        <value>Maximum file size must be from 1 to 10 MB.</value>
+        <value>Maximum file size must be from 1 to {0} MB.</value>
     </labels>
     <labels>
         <fullName>CFC_Error_Max_Attempts</fullName>
@@ -214,7 +214,8 @@
         <language>en_US</language>
         <protected>false</protected>
         <shortDescription>Help: max size</shortDescription>
-        <value>Larger files stay in Salesforce. Apex can move up to 10 MB.</value>
+        <value
+        >Larger files stay in Salesforce. The most this app can move is 20 MB, or 10 MB if your org still uses the older Apex memory limits.</value>
     </labels>
     <labels>
         <fullName>CFC_Field_Max_Attempts</fullName>

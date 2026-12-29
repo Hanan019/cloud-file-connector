@@ -102,6 +102,8 @@ export default class CloudConnectorSettings extends LightningElement {
     retryScheduled = false;
     isRetryBusy = false;
     maxAccounts = 3;
+    /** Depends on the org's Apex limits (ADR-0003). */
+    maxFileSizeLimitMb = 10;
     providers = [];
 
     loadError;
@@ -144,6 +146,7 @@ export default class CloudConnectorSettings extends LightningElement {
         this.canEdit = data.canEdit === true;
         this.retryScheduled = data.retryScheduled === true;
         this.maxAccounts = data.maxAccounts || this.maxAccounts;
+        this.maxFileSizeLimitMb = data.maxFileSizeLimitMb || this.maxFileSizeLimitMb;
         this.providers = data.providers || [];
     }
 

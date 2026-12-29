@@ -29,6 +29,8 @@
         <members>FileMoveRulesTest</members>
         <members>FileRetryService</members>
         <members>FileRetryServiceTest</members>
+        <members>FileSizeLimit</members>
+        <members>FileSizeLimitTest</members>
         <members>FileTransferQueueable</members>
         <members>FileTransferQueueableTest</members>
         <members>FileTransferService</members>

@@ -133,19 +133,19 @@ a record doesn't create a second folder. `Folder_Key__c` (unique: `<account Id>:
 **Cloud_Object_Setting__c** — `Object_API_Name__c` (unique), `Storage_Account__c` (Restrict delete), `Active__c`.
 
 **Cloud_Connector_Setting__mdt** (record `Default`) — global switches: `Active__c`, `Delay_Minutes__c` (default 0),
-`Max_File_Size_MB__c` (default 10), `Max_Attempts__c`, `Delete_After_Verify__c`, `Share_With_Link__c` (default on). The Auth Provider is stored per account
+`Max_File_Size_MB__c` (default 20, lowered to 10 in orgs with the older Apex limits), `Max_Attempts__c`, `Delete_After_Verify__c`, `Share_With_Link__c` (default on). The Auth Provider is stored per account
 (`Cloud_Storage_Account__c.Auth_Provider__c`, ADR-0013).
 
 ## 5. Key constraints
 
-| Constraint                                     | Impact                                                | Decision                                                  |
-| ---------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------- |
-| Async Apex heap 12 MB; callout body ≤ 12 MB    | Files larger than ~10 MB can't be moved by Apex alone | Size cap in settings; bigger files → `Skipped` (ADR-0003) |
-| 100 callouts / transaction, 120 s total        | Many files at once                                    | One file per Queueable run, chained                       |
-| `drive.file` scope                             | App sees only files it created                        | Good least-privilege; root folder created by the app      |
-| No callouts inside the upload transaction      | Can't move the file during the save                   | Async job right after commit (default delay 0, ADR-0008)  |
-| Managed package can't ship secrets             | Auth Provider per org                                 | Auth Provider in Setup; rest from the app (ADR-0011)      |
-| Setup and record DML can't share a transaction | Add/remove account touches both                       | Two server calls per change (ADR-0011)                    |
+| Constraint                                                                     | Impact                                                               | Decision                                                  |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| Async Apex heap 25 MB (12 MB in some orgs); callout request ≤ 25,000,000 bytes | Files larger than 20 MB (or 10 MB) can't be moved in one transaction | Size cap in settings; bigger files → `Skipped` (ADR-0003) |
+| 100 callouts / transaction, 120 s total                                        | Many files at once                                                   | One file per Queueable run, chained                       |
+| `drive.file` scope                                                             | App sees only files it created                                       | Good least-privilege; root folder created by the app      |
+| No callouts inside the upload transaction                                      | Can't move the file during the save                                  | Async job right after commit (default delay 0, ADR-0008)  |
+| Managed package can't ship secrets                                             | Auth Provider per org                                                | Auth Provider in Setup; rest from the app (ADR-0011)      |
+| Setup and record DML can't share a transaction                                 | Add/remove account touches both                                      | Two server calls per change (ADR-0011)                    |
 
 ## 6. Security
 

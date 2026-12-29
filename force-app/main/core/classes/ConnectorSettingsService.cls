@@ -7,8 +7,6 @@ public with sharing class ConnectorSettingsService {
     public static final String MANAGE_PERMISSION = 'Cloud_Connector_Manage_Settings';
 
     public static final Integer MAX_DELAY_MINUTES = 10;
-    /** Apex heap/callout limit for moving files (ADR-0003). */
-    public static final Integer MAX_FILE_SIZE_MB = 10;
     public static final Integer MAX_ATTEMPTS = 10;
 
     @TestVisible
@@ -35,6 +33,9 @@ public with sharing class ConnectorSettingsService {
         public Boolean canEdit;
         @AuraEnabled
         public Integer maxAccounts;
+        /** Highest maxFileSizeMb this org accepts (ADR-0003). */
+        @AuraEnabled
+        public Integer maxFileSizeLimitMb;
         @AuraEnabled
         public List<Option> providers;
     }
@@ -67,13 +68,14 @@ public with sharing class ConnectorSettingsService {
         SettingsData data = new SettingsData();
         data.active = setting.Active__c == true;
         data.delayMinutes = toInteger(setting.Delay_Minutes__c);
-        data.maxFileSizeMb = toInteger(setting.Max_File_Size_MB__c);
+        data.maxFileSizeMb = toInteger(FileSizeLimit.effectiveMb(setting.Max_File_Size_MB__c));
         data.maxAttempts = toInteger(setting.Max_Attempts__c);
         data.deleteAfterVerify = setting.Delete_After_Verify__c == true;
         data.shareWithLink = setting.Share_With_Link__c == true;
         data.canEdit = canManage();
         data.retryScheduled = FileRetryService.isScheduled();
         data.maxAccounts = StorageAccountService.MAX_ACCOUNTS;
+        data.maxFileSizeLimitMb = FileSizeLimit.maxMb();
         data.providers = providerOptions();
         return data;
     }
@@ -106,13 +108,18 @@ public with sharing class ConnectorSettingsService {
         if (!inRange(input.delayMinutes, 0, MAX_DELAY_MINUTES)) {
             errors.add(System.Label.CFC_Error_Delay);
         }
-        if (!inRange(input.maxFileSizeMb, 1, MAX_FILE_SIZE_MB)) {
-            errors.add(System.Label.CFC_Error_Max_Size);
+        if (!inRange(input.maxFileSizeMb, 1, FileSizeLimit.maxMb())) {
+            errors.add(maxSizeError());
         }
         if (!inRange(input.maxAttempts, 1, MAX_ATTEMPTS)) {
             errors.add(System.Label.CFC_Error_Max_Attempts);
         }
         return errors;
+    }
+
+    @TestVisible
+    private static String maxSizeError() {
+        return String.format(System.Label.CFC_Error_Max_Size, new List<Object>{ FileSizeLimit.maxMb() });
     }
 
     /** Provider values from the global value set that have an adapter in this version. */

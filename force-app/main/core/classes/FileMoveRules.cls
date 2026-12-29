@@ -6,7 +6,6 @@
  * the file is deleted, so all of them must count.
  */
 public without sharing class FileMoveRules {
-    private static final Integer DEFAULT_MAX_MB = 10;
     private static final Long BYTES_PER_MB = 1024 * 1024;
 
     /** Why a file must stay in Salesforce. */
@@ -20,13 +19,13 @@ public without sharing class FileMoveRules {
     /**
      * Files that must stay in Salesforce, with the reason. Files that may move are not in the result.
      * @param parentIdByDocumentId ContentDocument Id → the record whose file it is
-     * @param maxFileSizeMb size cap; null means the default (10 MB)
+     * @param maxFileSizeMb size cap from the settings; lowered to what this org can move (FileSizeLimit)
      */
     public static Map<Id, Reason> evaluate(Map<Id, Id> parentIdByDocumentId, Decimal maxFileSizeMb) {
         Map<Id, Reason> reasons = new Map<Id, Reason>();
         // Lowest priority first: a later rule replaces the reason of an earlier one.
         addPublicLinks(parentIdByDocumentId.keySet(), reasons);
-        addVersionsAndSize(parentIdByDocumentId.keySet(), capOrDefault(maxFileSizeMb), reasons);
+        addVersionsAndSize(parentIdByDocumentId.keySet(), FileSizeLimit.effectiveMb(maxFileSizeMb), reasons);
         addLinkedElsewhere(parentIdByDocumentId, reasons);
         return reasons;
     }
@@ -36,7 +35,7 @@ public without sharing class FileMoveRules {
         Map<Id, String> messages = new Map<Id, String>();
         Map<Id, Reason> reasons = evaluate(parentIdByDocumentId, maxFileSizeMb);
         for (Id documentId : reasons.keySet()) {
-            messages.put(documentId, message(reasons.get(documentId), capOrDefault(maxFileSizeMb)));
+            messages.put(documentId, message(reasons.get(documentId), FileSizeLimit.effectiveMb(maxFileSizeMb)));
         }
         return messages;
     }
@@ -56,10 +55,6 @@ public without sharing class FileMoveRules {
                 return 'File is larger than ' + maxMb + ' MB (ADR-0003).';
             }
         }
-    }
-
-    private static Decimal capOrDefault(Decimal maxFileSizeMb) {
-        return maxFileSizeMb == null ? DEFAULT_MAX_MB : maxFileSizeMb;
     }
 
     /**
