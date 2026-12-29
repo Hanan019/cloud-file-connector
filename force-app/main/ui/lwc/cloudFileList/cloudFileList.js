@@ -15,6 +15,7 @@ import CLOSE from "@salesforce/label/c.CFC_Close";
 import STATUS_PENDING from "@salesforce/label/c.CFC_Status_Pending";
 import STATUS_FAILED from "@salesforce/label/c.CFC_Status_Failed";
 import STATUS_SKIPPED from "@salesforce/label/c.CFC_Status_Skipped";
+import STATUS_QUEUED from "@salesforce/label/c.CFC_Status_Queued";
 import LOAD_ERROR from "@salesforce/label/c.CFC_Load_Error";
 import VIEW_ALL from "@salesforce/label/c.CFC_View_All";
 import SHOW_LESS from "@salesforce/label/c.CFC_Show_Less";
@@ -34,6 +35,7 @@ export const MAX_ROWS = 200;
 /** Badge per status; text + icon, so color is never the only signal. */
 const STATUS = {
     Pending: { label: STATUS_PENDING, icon: "utility:sync" },
+    Queued: { label: STATUS_QUEUED, icon: "utility:clock" },
     In_Progress: { label: STATUS_PENDING, icon: "utility:sync" },
     Failed: { label: STATUS_FAILED, icon: "utility:error", reasonClass: "slds-text-color_error" },
     Skipped: { label: STATUS_SKIPPED, icon: "utility:info", reasonClass: "slds-text-color_weak" }

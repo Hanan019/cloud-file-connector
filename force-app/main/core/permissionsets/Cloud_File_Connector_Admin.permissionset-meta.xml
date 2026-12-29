@@ -86,8 +86,59 @@
         >true</readable></fieldPermissions>
     <fieldPermissions><editable>true</editable><field>Cloud_Object_Setting__c.Active__c</field><readable
         >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Object_API_Name__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Mode__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Status__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Active_Key__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Stop_Requested__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Max_Files__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Records_Scanned__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Files_Eligible__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Bytes_Eligible__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Files_Moved__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Bytes_Moved__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Files_Failed__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Files_Changed__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Left_Linked__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Left_Versions__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Left_Public_Link__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Left_Too_Large__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Lanes_Running__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Job_Ids__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Ended_On__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_Backfill__c.Message__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_File__c.Source_Created_Date__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_File__c.Backfill_Id__c</field><readable
+        >true</readable></fieldPermissions>
+    <fieldPermissions><editable>false</editable><field>Cloud_File__c.Backfill_Lane__c</field><readable
+        >true</readable></fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Cloud File Connector Admin</label>
+    <objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit
+        >false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object
+        >Cloud_Backfill__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit
         >true</allowEdit><allowRead>true</allowRead><modifyAllRecords>true</modifyAllRecords><object
         >Cloud_File__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
