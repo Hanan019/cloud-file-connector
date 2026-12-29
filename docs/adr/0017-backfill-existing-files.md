@@ -38,6 +38,11 @@ Both steps need `Cloud_Connector_Manage_Settings`. One run at a time per org. Mo
 - The scan iterates over parent records because SOQL on `ContentDocumentLink` must filter by document or linked
   record.
 - The mover is a batch, not a `FileTransferQueueable` chain: chains stop at depth 5 in Developer and trial orgs.
+- **Three movers run side by side** (decided 2026-12-29). Salesforce runs at most five batch jobs at once, so two
+  stay free for the org's other apps. All files of a record go to the same mover, because two movers would each
+  create the record's folder.
+- Between the two jobs, `BackfillStartQueueable` checks the storage account's sign-in and creates the object's folder.
+  If that fails, the run ends as `Failed` before any file is touched.
 
 ### 3. New status `Queued`
 
@@ -70,10 +75,17 @@ that row. Files with any other status are left alone.
 New object `Cloud_Backfill__c`, one row per run: object, mode, status, job Id, maximum files, files and bytes
 eligible / moved / failed, count per skip reason, start and end time. The Settings tab reads it for progress.
 
-- **Stop** sets a flag. The mover checks it before each file, so a transfer in progress always finishes. The
-  remaining `Queued` rows are then deleted; their files were never touched.
-- **Automatic stop** after 10 failures in a row (e.g. expired sign-in), instead of failing every file.
+- **Stop** sets a flag, which the movers check before each file. Three minutes later, when no file can still be in
+  progress, `BackfillStopQueueable` aborts the jobs and deletes the remaining `Queued` rows; their files were never
+  touched.
+- **Automatic stop** after 10 failures in a row in one mover (e.g. expired sign-in), or when **Move files
+  automatically** is turned off.
 - If a job dies or is aborted in Setup, **Stop** does the same clean-up.
+- **Counting never costs a file.** The movers share the run record. If one can't lock it, it keeps its counts for
+  the next file instead of failing, which would roll back a file that already moved.
+- `Active_Key__c` is unique, so two runs can't be active even when two admins start at the same moment.
+- A `Skipped` row reused by a run that is then stopped is deleted with the other waiting rows. The file stays, and a
+  later run finds it again.
 
 ## Consequences
 
@@ -85,20 +97,33 @@ eligible / moved / failed, count per skip reason, start and end time. The Settin
   first released version.
 - The Cloud Files card must show `Queued` as waiting, without its 5-second polling.
 
-## Spikes before building
+## Spikes
 
-1. **File visibility.** Can a batch in system mode see files on records owned by other users, or does the
-   admin need the **Query All Files** permission? Test with files uploaded by a second user. If it's needed, the
-   Estimate must check for it, or it would silently under-count.
-2. **Volume.** Run about 500 small files in a dev org: time per file, Drive rate limits, and when Salesforce's
-   file storage figure actually drops after the delete.
+1. **File visibility: done (2026-12-29), Query All Files is not needed.** A `without sharing` batch using
+   `WITH SYSTEM_MODE` found all 4 files another user had put on their own private Contact, read their contents and
+   deleted the movable one. It also saw the older version, the public link and the link to a private group, so
+   `FileMoveRules` held back the right files. Same result run as an admin without Query All Files and as a
+   Standard User who can't see the Contact. Tested as an Apex test in a dev org, without the namespace.
+   The scan must therefore use system mode for the record query too, or private records are missed.
+2. **Volume: done (2026-12-29).** 500 text files of 40 KB on 10 Accounts, link sharing on, moved in a dev org by
+   batches of scope 1. All 500 moved, verified and deleted from Salesforce; no failures, Google limit errors or
+   duplicates.
+
+   | Setup                     | Speed                                                                   |
+   | ------------------------- | ----------------------------------------------------------------------- |
+   | One batch alone           | About 13 files a minute (first 32 files)                                |
+   | Five batches side by side | About 75 files a minute in total; no slower per file (about 3.5 s each) |
+
+   So 10,000 small files take roughly 13 hours with one mover and 2 to 3 hours with five. Larger files take longer.
+   Five is also Salesforce's limit for batch jobs running at once, shared with every other app in the org.
+   **Not answered:** when the org's file storage figure drops. It never changed during the test (about 20 MB added
+   and removed within 15 minutes), so the UI must not promise an immediate drop.
 
 ## Build order
 
 1. `FileMoveRules` in the live transfer, with tests. Useful on its own, small pull request.
-2. `Cloud_Backfill__c`, `Queued`, scan batch and Estimate.
-3. Move batch, stop, automatic stop.
-4. Settings tab UI and Cloud Files card change.
+2. `Cloud_Backfill__c`, `Queued`, scan and estimate, move jobs, stop, automatic stop (`BackfillService`).
+3. Settings tab UI and Cloud Files card change.
 
 ## Decided by the owner (2026-12-29)
 

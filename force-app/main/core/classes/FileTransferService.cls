@@ -10,6 +10,8 @@
  */
 public without sharing class FileTransferService {
     public static final String STATUS_PENDING = 'Pending';
+    /** Waiting in a backfill run (ADR-0017). Not Pending, which the hourly retry job would also pick up. */
+    public static final String STATUS_QUEUED = 'Queued';
     public static final String STATUS_MOVED = 'Moved';
     public static final String STATUS_FAILED = 'Failed';
     public static final String STATUS_SKIPPED = 'Skipped';
@@ -30,11 +32,18 @@ public without sharing class FileTransferService {
      * Called by the ContentDocumentLink trigger handler (slice 4) and by scripts.
      */
     public static List<Cloud_File__c> createPendingRecords(Map<Id, Id> parentIdByDocumentId) {
+        List<Cloud_File__c> rows = buildRecords(parentIdByDocumentId);
+        Database.insert(rows, AccessLevel.SYSTEM_MODE);
+        return rows;
+    }
+
+    /** The Pending rows without saving them, so the backfill can add its own values first. */
+    public static List<Cloud_File__c> buildRecords(Map<Id, Id> parentIdByDocumentId) {
         // Account per object decides provider; the transfer job re-checks it before moving.
         // Name and size up front so the record page can show the file while it is moving.
         Map<Id, ContentDocument> documents = new Map<Id, ContentDocument>(
             [
-                SELECT Id, Title, FileExtension, ContentSize
+                SELECT Id, Title, FileExtension, ContentSize, CreatedDate
                 FROM ContentDocument
                 WHERE Id IN :parentIdByDocumentId.keySet()
                 WITH SYSTEM_MODE
@@ -56,6 +65,7 @@ public without sharing class FileTransferService {
                 row.File_Name__c = fileName(document.Title, document.FileExtension).left(255);
                 row.File_Extension__c = document.FileExtension == null ? null : document.FileExtension.left(40);
                 row.Size_Bytes__c = document.ContentSize;
+                row.Source_Created_Date__c = document.CreatedDate;
             }
             SObjectType parentType = parentId.getSObjectType();
             if (parentType == Lead.SObjectType) {
@@ -65,7 +75,6 @@ public without sharing class FileTransferService {
             }
             rows.add(row);
         }
-        Database.insert(rows, AccessLevel.SYSTEM_MODE);
         return rows;
     }
 
@@ -112,8 +121,26 @@ public without sharing class FileTransferService {
         return cloudFile;
     }
 
+    /**
+     * Checks that the object's storage account is signed in and makes sure the object's folder exists and is
+     * cached, so transfers running side by side don't each create it. Throws when the account can't be used.
+     */
+    public void prepareObjectFolder(String objectName) {
+        account = StorageRouting.accountFor(objectName);
+        if (account == null) {
+            throw new StorageProviderException('Object ' + objectName + ' has no active storage account.');
+        }
+        provider = StorageProviderFactory.create(account);
+        provider.getAccount();
+        resolveObjectFolder(objectName, cachedFolders(new List<String>{ folderKey(objectName) }));
+        saveFolderCache();
+    }
+
     private Boolean canProcess(Cloud_File__c cloudFile) {
-        Boolean retryable = cloudFile.Status__c == STATUS_PENDING || cloudFile.Status__c == STATUS_FAILED;
+        Boolean retryable =
+            cloudFile.Status__c == STATUS_PENDING ||
+            cloudFile.Status__c == STATUS_QUEUED ||
+            cloudFile.Status__c == STATUS_FAILED;
         Decimal attempts = cloudFile.Attempts__c == null ? 0 : cloudFile.Attempts__c;
         Boolean underLimit = setting.Max_Attempts__c == null || attempts < setting.Max_Attempts__c;
         return retryable && underLimit;
@@ -220,27 +247,9 @@ public without sharing class FileTransferService {
      * don't search the provider every time.
      */
     private String resolveRecordFolder(Id parentId, String objectName) {
-        String objectKey = folderKey(objectName);
         String recordKey = folderKey(parentId);
-        Map<String, Cloud_Folder__c> cache = new Map<String, Cloud_Folder__c>();
-        for (Cloud_Folder__c folder : [
-            SELECT Id, Folder_Key__c, External_Folder_Id__c
-            FROM Cloud_Folder__c
-            WHERE Folder_Key__c IN :new List<String>{ objectKey, recordKey }
-            WITH SYSTEM_MODE
-        ]) {
-            if (String.isNotBlank(folder.External_Folder_Id__c)) {
-                cache.put(folder.Folder_Key__c, folder);
-            }
-        }
-
-        String objectFolderId;
-        if (cache.containsKey(objectKey)) {
-            objectFolderId = cache.get(objectKey).External_Folder_Id__c;
-        } else {
-            objectFolderId = provider.ensureFolder(account.Root_Folder_Id__c, objectName).id;
-            cacheFolder(objectName, objectName, objectFolderId, objectName);
-        }
+        Map<String, Cloud_Folder__c> cache = cachedFolders(new List<String>{ folderKey(objectName), recordKey });
+        String objectFolderId = resolveObjectFolder(objectName, cache);
 
         if (cache.containsKey(recordKey)) {
             return cache.get(recordKey).External_Folder_Id__c;
@@ -249,6 +258,30 @@ public without sharing class FileTransferService {
         String recordFolderId = provider.ensureFolder(objectFolderId, recordFolderName).id;
         cacheFolder(parentId, objectName, recordFolderId, objectName + '/' + recordFolderName);
         return recordFolderId;
+    }
+
+    private static Map<String, Cloud_Folder__c> cachedFolders(List<String> keys) {
+        Map<String, Cloud_Folder__c> cache = new Map<String, Cloud_Folder__c>();
+        for (Cloud_Folder__c folder : [
+            SELECT Id, Folder_Key__c, External_Folder_Id__c
+            FROM Cloud_Folder__c
+            WHERE Folder_Key__c IN :keys
+            WITH SYSTEM_MODE
+        ]) {
+            if (String.isNotBlank(folder.External_Folder_Id__c)) {
+                cache.put(folder.Folder_Key__c, folder);
+            }
+        }
+        return cache;
+    }
+
+    private String resolveObjectFolder(String objectName, Map<String, Cloud_Folder__c> cache) {
+        if (cache.containsKey(folderKey(objectName))) {
+            return cache.get(folderKey(objectName)).External_Folder_Id__c;
+        }
+        String folderId = provider.ensureFolder(account.Root_Folder_Id__c, objectName).id;
+        cacheFolder(objectName, objectName, folderId, objectName);
+        return folderId;
     }
 
     private String folderKey(String recordIdOrObjectName) {
@@ -338,12 +371,16 @@ public without sharing class FileTransferService {
         cloudFile.Error_Message__c = error == null ? null : error.abbreviate(MAX_ERROR_LENGTH);
     }
 
-    /** DML phase. Row first, then the source delete, so a failed save never loses the file. */
-    private void saveResults(Cloud_File__c cloudFile) {
+    /** Cache only: a failure here must not block the transfer result. */
+    private void saveFolderCache() {
         if (!foldersToCache.isEmpty()) {
-            // Cache only: a failure here must not block the transfer result.
             Database.upsert(foldersToCache, Cloud_Folder__c.Folder_Key__c, false, AccessLevel.SYSTEM_MODE);
         }
+    }
+
+    /** DML phase. Row first, then the source delete, so a failed save never loses the file. */
+    private void saveResults(Cloud_File__c cloudFile) {
+        saveFolderCache();
         Database.update(cloudFile, AccessLevel.SYSTEM_MODE);
 
         if (documentToDelete != null) {

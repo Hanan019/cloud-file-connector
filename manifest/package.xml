@@ -2,6 +2,14 @@
 <Package xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>CloudFileConnector</fullName>
     <types>
+        <members>BackfillCleanupBatch</members>
+        <members>BackfillJobsTest</members>
+        <members>BackfillMoveBatch</members>
+        <members>BackfillScanBatch</members>
+        <members>BackfillService</members>
+        <members>BackfillServiceTest</members>
+        <members>BackfillStartQueueable</members>
+        <members>BackfillStopQueueable</members>
         <members>CloudConnectorAdminController</members>
         <members>CloudConnectorAdminControllerTest</members>
         <members>CloudConnectorSettings</members>
@@ -72,6 +80,27 @@
         <name>CustomApplication</name>
     </types>
     <types>
+        <members>Cloud_Backfill__c.Active_Key__c</members>
+        <members>Cloud_Backfill__c.Bytes_Eligible__c</members>
+        <members>Cloud_Backfill__c.Bytes_Moved__c</members>
+        <members>Cloud_Backfill__c.Ended_On__c</members>
+        <members>Cloud_Backfill__c.Files_Changed__c</members>
+        <members>Cloud_Backfill__c.Files_Eligible__c</members>
+        <members>Cloud_Backfill__c.Files_Failed__c</members>
+        <members>Cloud_Backfill__c.Files_Moved__c</members>
+        <members>Cloud_Backfill__c.Job_Ids__c</members>
+        <members>Cloud_Backfill__c.Lanes_Running__c</members>
+        <members>Cloud_Backfill__c.Left_Linked__c</members>
+        <members>Cloud_Backfill__c.Left_Public_Link__c</members>
+        <members>Cloud_Backfill__c.Left_Too_Large__c</members>
+        <members>Cloud_Backfill__c.Left_Versions__c</members>
+        <members>Cloud_Backfill__c.Max_Files__c</members>
+        <members>Cloud_Backfill__c.Message__c</members>
+        <members>Cloud_Backfill__c.Mode__c</members>
+        <members>Cloud_Backfill__c.Object_API_Name__c</members>
+        <members>Cloud_Backfill__c.Records_Scanned__c</members>
+        <members>Cloud_Backfill__c.Status__c</members>
+        <members>Cloud_Backfill__c.Stop_Requested__c</members>
         <members>Cloud_Connector_Setting__mdt.Active__c</members>
         <members>Cloud_Connector_Setting__mdt.Delay_Minutes__c</members>
         <members>Cloud_Connector_Setting__mdt.Delete_After_Verify__c</members>
@@ -79,6 +108,8 @@
         <members>Cloud_Connector_Setting__mdt.Max_File_Size_MB__c</members>
         <members>Cloud_Connector_Setting__mdt.Share_With_Link__c</members>
         <members>Cloud_File__c.Attempts__c</members>
+        <members>Cloud_File__c.Backfill_Id__c</members>
+        <members>Cloud_File__c.Backfill_Lane__c</members>
         <members>Cloud_File__c.Contact__c</members>
         <members>Cloud_File__c.Error_Message__c</members>
         <members>Cloud_File__c.External_File_Id__c</members>
@@ -95,6 +126,7 @@
         <members>Cloud_File__c.Size_Bytes__c</members>
         <members>Cloud_File__c.Source_Content_Document_Id__c</members>
         <members>Cloud_File__c.Source_Content_Version_Id__c</members>
+        <members>Cloud_File__c.Source_Created_Date__c</members>
         <members>Cloud_File__c.Status__c</members>
         <members>Cloud_File__c.Storage_Account__c</members>
         <members>Cloud_File__c.Web_Url__c</members>
@@ -154,6 +186,11 @@
         <members>CFC_Error_Account_Name</members>
         <members>CFC_Error_Account_Required</members>
         <members>CFC_Error_Auth_Provider</members>
+        <members>CFC_Error_Backfill_Inactive</members>
+        <members>CFC_Error_Backfill_Max</members>
+        <members>CFC_Error_Backfill_Object</members>
+        <members>CFC_Error_Backfill_Running</members>
+        <members>CFC_Error_Backfill_Stop</members>
         <members>CFC_Error_Delay</members>
         <members>CFC_Error_Max_Accounts</members>
         <members>CFC_Error_Max_Attempts</members>
@@ -231,6 +268,7 @@
         <members>CFC_Status_Failed</members>
         <members>CFC_Status_Not_Connected</members>
         <members>CFC_Status_Pending</members>
+        <members>CFC_Status_Queued</members>
         <members>CFC_Status_Skipped</members>
         <members>CFC_Step_Done</members>
         <members>CFC_Step_Todo</members>
@@ -250,6 +288,7 @@
         <name>CustomMetadata</name>
     </types>
     <types>
+        <members>Cloud_Backfill__c</members>
         <members>Cloud_Connector_Setting__mdt</members>
         <members>Cloud_File__c</members>
         <members>Cloud_Folder__c</members>

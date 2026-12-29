@@ -968,4 +968,52 @@
         <shortDescription>Hourly retry off</shortDescription>
         <value>Hourly retry is off.</value>
     </labels>
+    <labels>
+        <fullName>CFC_Status_Queued</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Queued status</shortDescription>
+        <value>Waiting for its turn to move</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Backfill_Running</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Backfill already running</shortDescription>
+        <value>Another run is still active. Wait for it to finish or stop it first.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Backfill_Object</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Backfill object not set up</shortDescription>
+        <value>This object has no active storage account. Set it up under Objects first.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Backfill_Inactive</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Backfill while moving is off</shortDescription>
+        <value>Turn on Move files automatically before moving existing files.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Backfill_Max</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Backfill maximum invalid</shortDescription>
+        <value>Maximum number of files must be 1 or more.</value>
+    </labels>
+    <labels>
+        <fullName>CFC_Error_Backfill_Stop</fullName>
+        <categories>Cloud File Connector</categories>
+        <language>en_US</language>
+        <protected>false</protected>
+        <shortDescription>Backfill not active</shortDescription>
+        <value>This run is no longer active.</value>
+    </labels>
 </CustomLabels>

@@ -35,6 +35,9 @@ Failures set `Status = Failed`, store the error, and increase `Attempts__c`. The
 An hourly retry job (`FileRetryService`, ADR-0016) picks up `Failed` rows below the retry limit and `Pending` rows the
 immediate job didn't reach; users can also retry one file from the Cloud Files card.
 
+Files that existed before an object was set up are moved by a backfill run (`BackfillService`, ADR-0017): scan and count,
+then three move jobs side by side that use the same `FileTransferService`. One `Cloud_Backfill__c` per run.
+
 ## 3. Layers
 
 | Layer            | Folder                                                   | Main pieces                                                                                                                                                                                                                                                                                                                       |
