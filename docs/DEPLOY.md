@@ -44,6 +44,14 @@ npm run test:unit                                        # LWC (Jest) tests, no 
 The npm scripts use your **default org** (`--set-default` above, or `sf config set target-org <alias>`),
 so they never touch anyone else's org.
 
+**Your settings are kept.** `npm run deploy` leaves the global settings (e.g. **Move files automatically**) and the
+credential slots of connected accounts as they are in your org. It installs them only when they don't exist yet.
+
+- Use `npm run deploy`, not `sf project deploy start --source-dir force-app` or a deploy of the whole folder from
+  VS Code: those reset both to factory values.
+- If you changed those files on purpose (`customMetadata`, `namedCredentials`, `externalCredentials`), run
+  `npm run deploy -- --reset-settings`. Then check the Settings tab and reconnect your accounts.
+
 ## C. Google Drive setup (once per org)
 
 Follow [SETUP_GOOGLE_DRIVE.md](SETUP_GOOGLE_DRIVE.md):
