@@ -71,6 +71,7 @@ const SETTINGS = {
     shareWithLink: true,
     canEdit: true,
     maxAccounts: 3,
+    maxFileSizeLimitMb: 20,
     providers: [{ label: "Google Drive", value: "Google_Drive" }]
 };
 
@@ -127,6 +128,15 @@ describe("c-cloud-connector-settings", () => {
         expect(accounts.maxAccounts).toBe(3);
         expect(accounts.providers).toEqual(SETTINGS.providers);
         expect(element.shadowRoot.querySelector("c-cloud-object-settings").canEdit).toBe(true);
+    });
+
+    it("limits the file size to what the org can move", async () => {
+        const element = await render();
+        expect(input(element, "maxFileSizeMb").max).toBe(20);
+
+        document.body.removeChild(element);
+        const oldLimits = await render({ ...SETTINGS, maxFileSizeLimitMb: 10 });
+        expect(input(oldLimits, "maxFileSizeMb").max).toBe(10);
     });
 
     it("is read-only without the manage permission", async () => {

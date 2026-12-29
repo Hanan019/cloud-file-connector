@@ -31,6 +31,7 @@ private class ConnectorSettingsServiceTest {
         Assert.isFalse(data.active);
         Assert.areEqual(0, data.delayMinutes);
         Assert.areEqual(10, data.maxFileSizeMb);
+        Assert.areEqual(FileSizeLimit.maxMb(), data.maxFileSizeLimitMb);
         Assert.areEqual(3, data.maxAttempts);
         Assert.isTrue(data.deleteAfterVerify);
         Assert.isFalse(data.shareWithLink);
@@ -97,11 +98,33 @@ private class ConnectorSettingsServiceTest {
             } catch (ConnectorSettingsService.SettingsException e) {
                 String message = e.getMessage();
                 Assert.isTrue(message.contains(System.Label.CFC_Error_Delay), message);
-                Assert.isTrue(message.contains(System.Label.CFC_Error_Max_Size), message);
+                Assert.isTrue(message.contains(ConnectorSettingsService.maxSizeError()), message);
                 Assert.isTrue(message.contains(System.Label.CFC_Error_Max_Attempts), message);
             }
         }
         Assert.areEqual(0, deployer.calls, 'Nothing is deployed when input is invalid');
+    }
+
+    @IsTest
+    static void maxSizeStopsAtWhatThisOrgCanMove() {
+        setUp();
+        ConnectorSettingsService.SettingsData input = validInput();
+
+        input.maxFileSizeMb = FileSizeLimit.maxMb();
+        Assert.isTrue(ConnectorSettingsService.validate(input).isEmpty(), 'The ceiling itself is allowed');
+
+        input.maxFileSizeMb = FileSizeLimit.maxMb() + 1;
+        List<String> errors = ConnectorSettingsService.validate(input);
+        Assert.areEqual(new List<String>{ ConnectorSettingsService.maxSizeError() }, errors);
+        Assert.isTrue(errors[0].contains(String.valueOf(FileSizeLimit.maxMb())), errors[0]);
+    }
+
+    @IsTest
+    static void readNeverShowsMoreThanThisOrgCanMove() {
+        setUp();
+        CloudConnectorSettings.get().Max_File_Size_MB__c = 1000;
+
+        Assert.areEqual(FileSizeLimit.maxMb(), ConnectorSettingsService.read().maxFileSizeMb);
     }
 
     @IsTest

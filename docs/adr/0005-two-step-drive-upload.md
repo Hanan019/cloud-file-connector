@@ -22,7 +22,7 @@ If step 2 fails, the provider deletes the empty file (best effort) and rethrows 
 
 ## Consequences
 
-- The file sits in heap once, at its real size, so the 10 MB cap holds.
+- The file sits in heap once, at its real size, so the size cap of ADR-0003 holds.
 - Two callouts per file instead of one. That's fine with one file per Queueable run.
 - A failed cleanup can leave an empty file in Drive. It never causes data loss: the Salesforce file
   is only deleted after size + MD5 verify (CLAUDE.md rule 9).
