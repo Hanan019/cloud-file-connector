@@ -117,6 +117,20 @@ describe("c-cloud-file-list", () => {
         expect(reason.textContent).toBe(SKIPPED.Error_Message__c);
     });
 
+    it("shows a file waiting in a backfill without polling for it", async () => {
+        jest.useFakeTimers({ doNotFake: ["nextTick"] });
+        getFiles.mockResolvedValue([{ ...PENDING, Status__c: "Queued" }]);
+        const element = render();
+        await flush();
+
+        const status = element.shadowRoot.querySelector("lightning-badge.file-status");
+        expect(status.label).toBe("c.CFC_Status_Queued");
+        jest.advanceTimersByTime(60000);
+        await flush();
+        expect(getFiles).toHaveBeenCalledTimes(1);
+        jest.useRealTimers();
+    });
+
     it("shows a failed file with its error and the upload date", async () => {
         getFiles.mockResolvedValue([
             {

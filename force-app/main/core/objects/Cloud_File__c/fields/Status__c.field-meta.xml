@@ -11,6 +11,7 @@
         <valueSetDefinition>
             <sorted>false</sorted>
             <value><fullName>Pending</fullName><default>true</default><label>Pending</label></value>
+            <value><fullName>Queued</fullName><default>false</default><label>Queued</label></value>
             <value><fullName>In_Progress</fullName><default>false</default><label>In Progress</label></value>
             <value><fullName>Moved</fullName><default>false</default><label>Moved</label></value>
             <value><fullName>Failed</fullName><default>false</default><label>Failed</label></value>
