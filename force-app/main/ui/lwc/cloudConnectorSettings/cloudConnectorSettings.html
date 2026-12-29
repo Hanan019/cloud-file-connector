@@ -200,6 +200,9 @@
                 onobjectschange={handleObjectsChange}
                 onobjectsload={handleObjectsLoad}
             ></c-cloud-object-settings>
+            <template lwc:if={canEdit}>
+                <c-cloud-backfill class="slds-m-top_small"></c-cloud-backfill>
+            </template>
         </template>
     </div>
 </template>

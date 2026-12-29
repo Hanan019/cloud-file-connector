@@ -37,6 +37,117 @@ public without sharing class BackfillService {
         public Integer changed = 0;
     }
 
+    /** The newest run and what a move would do under the current settings, for the Settings tab. */
+    public class Overview {
+        @AuraEnabled
+        public RunData run;
+        @AuraEnabled
+        public Boolean movingOn;
+        @AuraEnabled
+        public Boolean deletesFiles;
+        @AuraEnabled
+        public Boolean sharesLinks;
+    }
+
+    public class RunData {
+        @AuraEnabled
+        public Id id;
+        @AuraEnabled
+        public String objectApiName;
+        @AuraEnabled
+        public String objectLabel;
+        @AuraEnabled
+        public String mode;
+        @AuraEnabled
+        public String status;
+        @AuraEnabled
+        public Boolean active;
+        @AuraEnabled
+        public Decimal recordsScanned;
+        @AuraEnabled
+        public Decimal filesEligible;
+        @AuraEnabled
+        public Decimal bytesEligible;
+        @AuraEnabled
+        public Decimal filesMoved;
+        @AuraEnabled
+        public Decimal bytesMoved;
+        @AuraEnabled
+        public Decimal filesFailed;
+        @AuraEnabled
+        public Decimal filesChanged;
+        @AuraEnabled
+        public Decimal leftLinked;
+        @AuraEnabled
+        public Decimal leftVersions;
+        @AuraEnabled
+        public Decimal leftPublicLink;
+        @AuraEnabled
+        public Decimal leftTooLarge;
+        @AuraEnabled
+        public String message;
+    }
+
+    /** Needs read access to Cloud_Backfill__c (Cloud File Connector Admin). */
+    public static Overview overview() {
+        Cloud_Connector_Setting__mdt setting = CloudConnectorSettings.get();
+        Overview result = new Overview();
+        result.movingOn = setting.Active__c == true;
+        result.deletesFiles = setting.Delete_After_Verify__c == true;
+        result.sharesLinks = setting.Share_With_Link__c == true;
+        for (Cloud_Backfill__c run : [
+            SELECT
+                Id,
+                Object_API_Name__c,
+                Mode__c,
+                Status__c,
+                Active_Key__c,
+                Records_Scanned__c,
+                Files_Eligible__c,
+                Bytes_Eligible__c,
+                Files_Moved__c,
+                Bytes_Moved__c,
+                Files_Failed__c,
+                Files_Changed__c,
+                Left_Linked__c,
+                Left_Versions__c,
+                Left_Public_Link__c,
+                Left_Too_Large__c,
+                Message__c
+            FROM Cloud_Backfill__c
+            WITH USER_MODE
+            ORDER BY CreatedDate DESC, Name DESC
+            LIMIT 1
+        ]) {
+            result.run = toData(run);
+        }
+        return result;
+    }
+
+    private static RunData toData(Cloud_Backfill__c run) {
+        RunData data = new RunData();
+        data.id = run.Id;
+        data.objectApiName = run.Object_API_Name__c;
+        SObjectType objectType = Schema.getGlobalDescribe().get(run.Object_API_Name__c);
+        data.objectLabel = objectType == null ? run.Object_API_Name__c : objectType.getDescribe().getLabel();
+        data.mode = run.Mode__c;
+        data.status = run.Status__c;
+        data.active = run.Active_Key__c != null;
+        data.recordsScanned = zeroIfNull(run.Records_Scanned__c);
+        data.filesEligible = zeroIfNull(run.Files_Eligible__c);
+        data.bytesEligible = zeroIfNull(run.Bytes_Eligible__c);
+        data.filesMoved = zeroIfNull(run.Files_Moved__c);
+        data.bytesMoved = zeroIfNull(run.Bytes_Moved__c);
+        data.filesFailed = zeroIfNull(run.Files_Failed__c);
+        data.filesChanged = zeroIfNull(run.Files_Changed__c);
+        data.leftLinked = zeroIfNull(run.Left_Linked__c);
+        data.leftVersions = zeroIfNull(run.Left_Versions__c);
+        data.leftPublicLink = zeroIfNull(run.Left_Public_Link__c);
+        data.leftTooLarge = zeroIfNull(run.Left_Too_Large__c);
+        data.message = run.Message__c;
+        return data;
+    }
+
     /**
      * Starts an estimate, or a move when moveFiles is true. Returns the run's Id.
      * @param maxFiles move at most this many files; null means all

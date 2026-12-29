@@ -163,6 +163,37 @@
         <members>CFC_Add_Object</members>
         <members>CFC_Auto_Retry_Off</members>
         <members>CFC_Auto_Retry_On</members>
+        <members>CFC_Backfill_Completed</members>
+        <members>CFC_Backfill_Confirm</members>
+        <members>CFC_Backfill_Deletes</members>
+        <members>CFC_Backfill_Estimate</members>
+        <members>CFC_Backfill_Estimated</members>
+        <members>CFC_Backfill_Failed</members>
+        <members>CFC_Backfill_Help</members>
+        <members>CFC_Backfill_Jobs</members>
+        <members>CFC_Backfill_Keeps</members>
+        <members>CFC_Backfill_Left</members>
+        <members>CFC_Backfill_Left_Changed</members>
+        <members>CFC_Backfill_Left_Failed</members>
+        <members>CFC_Backfill_Left_Large</members>
+        <members>CFC_Backfill_Left_Linked</members>
+        <members>CFC_Backfill_Left_Public</members>
+        <members>CFC_Backfill_Left_Versions</members>
+        <members>CFC_Backfill_Max</members>
+        <members>CFC_Backfill_Max_Help</members>
+        <members>CFC_Backfill_Move</members>
+        <members>CFC_Backfill_Moving</members>
+        <members>CFC_Backfill_Need_Object</members>
+        <members>CFC_Backfill_Nothing</members>
+        <members>CFC_Backfill_Object</members>
+        <members>CFC_Backfill_Scanning</members>
+        <members>CFC_Backfill_Shares</members>
+        <members>CFC_Backfill_Started</members>
+        <members>CFC_Backfill_Stop</members>
+        <members>CFC_Backfill_Stopped</members>
+        <members>CFC_Backfill_Stopping</members>
+        <members>CFC_Backfill_Storage_Note</members>
+        <members>CFC_Backfill_Title</members>
         <members>CFC_Cancel</members>
         <members>CFC_Clear_Selection</members>
         <members>CFC_Close</members>
@@ -317,6 +348,7 @@
     </types>
     <types>
         <members>cloudAccountModal</members>
+        <members>cloudBackfill</members>
         <members>cloudConnectorSettings</members>
         <members>cloudConnectorUtils</members>
         <members>cloudFileList</members>

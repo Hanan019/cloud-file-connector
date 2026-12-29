@@ -63,7 +63,7 @@ function normalize(settings) {
 
 /**
  * Settings tab of the Cloud Connector app: global switches (saved to custom metadata, ADR-0009), plus the
- * storage accounts and objects cards (records, ADR-0011).
+ * storage accounts and objects cards (records, ADR-0011) and, for admins, the existing files card (ADR-0017).
  */
 export default class CloudConnectorSettings extends LightningElement {
     labels = {
@@ -236,6 +236,7 @@ export default class CloudConnectorSettings extends LightningElement {
         this.loadSettings();
         this.template.querySelector("c-cloud-storage-accounts")?.load();
         this.template.querySelector("c-cloud-object-settings")?.load();
+        this.template.querySelector("c-cloud-backfill")?.load();
     }
 
     /** Account names/counts appear in the objects card and vice versa. */
@@ -245,6 +246,7 @@ export default class CloudConnectorSettings extends LightningElement {
 
     handleObjectsChange() {
         this.template.querySelector("c-cloud-storage-accounts")?.load();
+        this.template.querySelector("c-cloud-backfill")?.load();
     }
 
     // ---------- save ----------

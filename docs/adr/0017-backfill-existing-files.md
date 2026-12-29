@@ -15,12 +15,14 @@ finding the files, running at volume, and the extra safety rules.
 
 ### 1. An admin estimates first, then starts
 
-On the Settings tab, each active object gets a **Move existing files** action with two steps:
+The Settings tab has an **Existing files** card (`cloudBackfill`, admins only). The admin picks an active object, then:
 
 1. **Estimate:** scans and counts, changes nothing. Shows files and MB that can move, and how many are left out
    and why.
 2. **Move:** scans again, queues the eligible files and moves them. Optional **maximum number of files**, so an
    admin can try 50 before moving everything.
+
+Move is offered only after an estimate of that object, and never moves more files than the estimate counted.
 
 The confirmation states what will happen under the current settings: whether Salesforce files are deleted
 (`Delete_After_Verify__c`), and whether every moved file gets an "anyone with the link" URL
