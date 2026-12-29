@@ -21,6 +21,12 @@ transaction.
 5. **Chain or leave Pending.** The Queueable moves one file per run and chains itself. If chaining isn't
    possible (Developer/trial orgs cap chain depth at 5), the remaining rows stay `Pending` for the retry job
    (slice 6).
+6. **Files with older versions stay** (added 2026-12-29). Only the latest version is uploaded, but deleting the
+   `ContentDocument` removes all of them, so the file is `Skipped`.
+7. **Files with a public link stay** (added 2026-12-29). An unexpired `ContentDistribution` link would stop
+   working, so the file is `Skipped`.
+
+Rules 4, 6 and 7 and the size cap (ADR-0003) live in `FileMoveRules`.
 
 ## Consequences
 

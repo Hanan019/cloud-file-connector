@@ -17,6 +17,8 @@
         <members>CredentialServiceTest</members>
         <members>FakeCredentialGateway</members>
         <members>FakeSettingsDeployer</members>
+        <members>FileMoveRules</members>
+        <members>FileMoveRulesTest</members>
         <members>FileRetryService</members>
         <members>FileRetryServiceTest</members>
         <members>FileTransferQueueable</members>
